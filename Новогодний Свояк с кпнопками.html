@@ -1,0 +1,3101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Новогодний Свояк — Семейная викторина</title>
+  <style>
+    :root {
+      --bg-dark: #081121;
+      --bg-mid: #10203e;
+      --bg-card: #16294f;
+      --bg-cell: #19315e;
+      --bg-cell-hover: #244582;
+      --gold: #f5c542;
+      --gold-bright: #ffd966;
+      --gold-dim: #b89128;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --crimson: #e11d48;
+      --crimson-dark: #be123c;
+      --text-main: #f8fafc;
+      --text-muted: #a6b7d4;
+      --border: rgba(245, 197, 66, 0.28);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #16305f 0%, #0d1b36 45%, #070f1e 100%);
+      color: var(--text-main);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+      display: none;
+    }
+
+    #app {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    /* Screens: ALL hidden by default */
+    .screen {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* Modals: ALL hidden by default */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(4, 9, 20, 0.84);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(980px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, #13264a 0%, #0c1933 100%);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.12s ease, background 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      background: #1e3563;
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+    .btn:hover:not(:disabled) { background: #294682; }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #ffd966 0%, #e5a91e 100%);
+      color: #0b132b;
+      border: 1px solid #fef08a;
+      box-shadow: 0 4px 16px rgba(245, 197, 66, 0.35);
+    }
+    .btn-gold:hover:not(:disabled) {
+      background: linear-gradient(135deg, #ffe285 0%, #f0b72b 100%);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      border: 1px solid rgba(167, 243, 208, 0.4);
+    }
+    .btn-danger {
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      color: #fff;
+      border: 1px solid rgba(254, 205, 211, 0.35);
+    }
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.85rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .btn-icon:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+    .btn-icon.active-state {
+      background: rgba(245, 197, 66, 0.22);
+      border-color: var(--gold);
+      color: var(--gold-bright);
+    }
+
+    /* Common cards & inputs */
+    .card {
+      background: rgba(16, 32, 62, 0.86);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text-muted);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .badge-gold {
+      background: rgba(245, 197, 66, 0.18);
+      color: var(--gold-bright);
+      border-color: var(--gold-dim);
+    }
+    .badge-emerald {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .badge-crimson {
+      background: rgba(225, 29, 72, 0.22);
+      color: #fda4af;
+      border-color: rgba(225, 29, 72, 0.5);
+    }
+
+    input[type="text"], input[type="number"], input[type="password"], select, textarea {
+      font-family: inherit;
+      background: #0a1529;
+      color: var(--text-main);
+      border: 1px solid rgba(245, 197, 66, 0.35);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(245, 197, 66, 0.22);
+    }
+
+    /* SCREEN 1: START */
+    #screen-start {
+      align-items: center;
+      justify-content: flex-start;
+      padding: 20px 14px 36px;
+    }
+    .start-wrap {
+      width: min(1040px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .hero-header {
+      text-align: center;
+      padding: 8px 0 4px;
+    }
+    .hero-title {
+      font-size: clamp(1.9rem, 4.5vw, 3.1rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #fff6cc 0%, #f5c542 55%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-sub {
+      color: var(--text-muted);
+      font-size: clamp(0.92rem, 1.8vw, 1.12rem);
+      margin-top: 6px;
+    }
+    .setup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .section-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-bright);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .toggle-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .toggle-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .toggle-btn.active {
+      background: rgba(245, 197, 66, 0.2);
+      border-color: var(--gold);
+      color: #fff;
+    }
+    .rounds-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+    .round-card {
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .round-card.active {
+      background: rgba(245, 197, 66, 0.18);
+      border-color: var(--gold);
+      box-shadow: 0 0 14px rgba(245, 197, 66, 0.2);
+    }
+    .round-card-title { font-weight: 800; font-size: 0.95rem; }
+    .round-card-sub { font-size: 0.8rem; color: var(--text-muted); }
+
+    .players-setup-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .player-setup-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(8, 17, 33, 0.65);
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .avatar-btn {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .player-setup-item input {
+      width: 100%;
+      min-width: 0;
+      padding: 6px 8px;
+      font-size: 0.9rem;
+    }
+    .rules-mini {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 8px;
+      font-size: 0.86rem;
+      color: #dbeafe;
+      line-height: 1.4;
+    }
+    .rules-mini div {
+      background: rgba(255, 255, 255, 0.04);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border-left: 3px solid var(--gold);
+    }
+    .ai-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .start-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 6px 0;
+    }
+    .start-actions .btn-lg {
+      padding: 14px 28px;
+      font-size: 1.1rem;
+    }
+
+    /* SCREEN 2: BOARD */
+    #screen-board {
+      gap: 12px;
+      padding: 12px 14px 16px;
+      justify-content: space-between;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      background: rgba(16, 32, 62, 0.86);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+    }
+    .top-brand, .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .top-title {
+      font-weight: 900;
+      font-size: 1.15rem;
+      color: var(--gold-bright);
+    }
+
+    .board-scroll {
+      width: 100%;
+      overflow-x: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .board-grid {
+      display: grid;
+      grid-template-columns: minmax(150px, 1.85fr) repeat(5, minmax(66px, 1fr));
+      gap: 8px;
+      width: 100%;
+      min-width: 520px;
+      flex: 1;
+    }
+    .board-theme-cell {
+      background: linear-gradient(135deg, #16305f 0%, #0f2144 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 10px;
+      display: flex;
+      align-items: center;
+      font-weight: 800;
+      font-size: clamp(0.84rem, 1.35vw, 1.15rem);
+      color: #fef3c7;
+      line-height: 1.25;
+      min-height: 68px;
+    }
+    .board-cell {
+      background: linear-gradient(160deg, var(--bg-cell) 0%, #10244a 100%);
+      border: 1px solid rgba(245, 197, 66, 0.35);
+      border-radius: var(--radius-md);
+      color: var(--gold-bright);
+      font-weight: 900;
+      font-size: clamp(1.1rem, 2.2vw, 2rem);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 68px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .board-cell:hover:not(:disabled) {
+      background: linear-gradient(160deg, var(--bg-cell-hover) 0%, #1a3a73 100%);
+      border-color: var(--gold-bright);
+      transform: translateY(-2px);
+    }
+    .board-cell.played {
+      background: rgba(8, 17, 33, 0.45);
+      border-color: rgba(255, 255, 255, 0.07);
+      color: rgba(148, 163, 184, 0.35);
+      font-size: 1.1rem;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+    .score-card {
+      background: rgba(16, 32, 62, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-md);
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .score-card.leader {
+      border-color: var(--gold);
+      box-shadow: 0 0 14px rgba(245, 197, 66, 0.25);
+    }
+    .score-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .score-avatar { font-size: 1.5rem; flex-shrink: 0; }
+    .score-meta { min-width: 0; }
+    .score-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .score-val {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--gold-bright);
+    }
+    .score-val.neg { color: #fb7185; }
+    .score-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .score-btns button {
+      width: 24px;
+      height: 20px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+    .conn-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #475569;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+    .conn-dot.online {
+      background: var(--emerald);
+      box-shadow: 0 0 7px rgba(16, 185, 129, 0.9);
+    }
+
+    /* QUESTION MODAL */
+    .q-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .q-special-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(245, 197, 66, 0.15);
+      border: 1px solid var(--gold);
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+    .q-special-bar.active { display: flex; }
+
+    .q-buzzer-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(245, 197, 66, 0.22));
+      border: 2px solid var(--gold-bright);
+      font-weight: 900;
+      font-size: 1.05rem;
+    }
+    .q-buzzer-banner.active { display: flex; }
+
+    .q-body {
+      display: grid;
+      grid-template-columns: minmax(220px, 0.95fr) 1.2fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .q-visual-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .visual-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #0a1529;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .visual-frame img, .visual-frame svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .visual-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .visual-status {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      min-height: 16px;
+    }
+    .q-text-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .q-text {
+      font-size: clamp(1.1rem, 2.1vw, 1.55rem);
+      font-weight: 700;
+      line-height: 1.42;
+      color: #fff;
+    }
+    .answer-box {
+      display: none;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(16, 185, 129, 0.16);
+      border: 2px solid var(--emerald);
+      color: #d1fae5;
+      font-size: 1.08rem;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+    .answer-box.visible { display: block; }
+
+    .q-players-panel {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .q-player-row {
+      background: rgba(8, 17, 33, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .q-player-row.buzzed {
+      border-color: var(--gold-bright);
+      background: rgba(245, 197, 66, 0.2);
+      box-shadow: 0 0 14px rgba(245, 197, 66, 0.35);
+    }
+    .q-player-row.winner {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.22);
+    }
+    .q-player-row.wrong {
+      opacity: 0.45;
+      border-color: var(--crimson);
+    }
+    .q-player-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .q-player-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .q-player-btns button {
+      padding: 6px 4px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    /* SCREEN 3: FINAL */
+    #screen-final {
+      align-items: center;
+      justify-content: flex-start;
+      padding: 20px 14px 32px;
+    }
+    .final-wrap {
+      width: min(980px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .final-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .final-player-card {
+      background: rgba(8, 17, 33, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .final-result-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .final-result-btns button {
+      padding: 7px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 0.84rem;
+    }
+    .final-result-btns button.yes { background: var(--emerald); color: #fff; }
+    .final-result-btns button.no { background: var(--crimson); color: #fff; }
+
+    /* SCREEN 4: WINNER */
+    #screen-winner {
+      align-items: center;
+      justify-content: center;
+      padding: 24px 14px;
+    }
+    .winner-wrap {
+      width: min(860px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      text-align: center;
+    }
+    .podium {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+    .podium-step {
+      flex: 1;
+      min-width: 140px;
+      max-width: 220px;
+      background: linear-gradient(180deg, rgba(245, 197, 66, 0.2), rgba(16, 32, 62, 0.92));
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .podium-step.rank-1 {
+      border-color: var(--gold-bright);
+      padding-top: 24px;
+      padding-bottom: 24px;
+      box-shadow: 0 0 28px rgba(245, 197, 66, 0.35);
+    }
+    .leaderboard {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: rgba(16, 32, 62, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      text-align: left;
+    }
+
+    /* SCREEN 5: PHONE CONTROLLER */
+    #screen-phone {
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 14px 24px;
+    }
+    .phone-header {
+      width: min(500px, 100%);
+      background: rgba(16, 32, 62, 0.94);
+      border: 1px solid var(--gold-dim);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .phone-main {
+      width: min(500px, 100%);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+    }
+    .phone-pick-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .phone-pick-btn {
+      background: var(--bg-card);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius-md);
+      padding: 14px 10px;
+      color: #fff;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .phone-pick-btn.taken { opacity: 0.5; border-style: dashed; }
+
+    .buzzer-btn {
+      width: min(76vw, 290px);
+      height: min(76vw, 290px);
+      border-radius: 50%;
+      font-size: clamp(1.7rem, 7vw, 2.5rem);
+      font-weight: 900;
+      color: #fff;
+      background: radial-gradient(circle at 35% 30%, #334155, #1e293b);
+      border: 8px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      touch-action: manipulation;
+    }
+    .buzzer-btn.ready {
+      background: radial-gradient(circle at 35% 30%, #ffe082, #d97706);
+      color: #0b132b;
+      border-color: #fef08a;
+      box-shadow: 0 0 42px rgba(245, 197, 66, 0.65);
+    }
+    .buzzer-btn.won {
+      background: radial-gradient(circle at 35% 30%, #34d399, #059669);
+      border-color: #a7f3d0;
+      box-shadow: 0 0 42px rgba(16, 185, 129, 0.7);
+    }
+    .buzzer-btn.wrong-out {
+      background: radial-gradient(circle at 35% 30%, #f43f5e, #9f1239);
+      border-color: #fda4af;
+    }
+
+    /* Lobby QR */
+    .lobby-layout {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+    .qr-box {
+      width: 210px;
+      height: 210px;
+      background: #fff;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0b132b;
+      font-weight: 800;
+      text-align: center;
+    }
+    .room-code-big {
+      font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+      font-weight: 900;
+      letter-spacing: 0.2em;
+      color: var(--gold-bright);
+      background: #0a1529;
+      border: 2px dashed var(--gold-dim);
+      border-radius: var(--radius-md);
+      padding: 6px 16px;
+      display: inline-block;
+    }
+    .warn-box {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 0.84rem;
+      line-height: 1.4;
+    }
+    .tab-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+    .tab-btn.active {
+      background: rgba(245, 197, 66, 0.22);
+      border-color: var(--gold);
+      color: #fff;
+    }
+
+    /* Zoom Modal */
+    #zoom-content {
+      width: min(92vw, 900px);
+      max-height: 84vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #zoom-content img, #zoom-content svg {
+      max-width: 100%;
+      max-height: 82vh;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border);
+      background: #0a1529;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(245, 197, 66, 0.25);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Responsive adjustments */
+    @media (max-width: 820px) {
+      .q-body { grid-template-columns: 1fr; }
+      .lobby-layout { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div id="app">
+    <!-- ====================================================================
+         SCREEN 1: START (ONLY SCREEN ACTIVE ON LOAD)
+         ==================================================================== -->
+    <section id="screen-start" class="screen active">
+      <div class="start-wrap">
+        <header class="hero-header">
+          <h1 class="hero-title">🎄 Новогодний Свояк</h1>
+          <p class="hero-sub">Семейная викторина для взрослых и молодёжи • 5 уникальных кругов • Телефоны как кнопки</p>
+        </header>
+
+        <div class="card">
+          <div class="setup-grid">
+            <div>
+              <div class="section-label">Формат игры</div>
+              <div class="toggle-row">
+                <button id="btn-mode-solo" class="toggle-btn active" onclick="setMode('solo')">👤 Одиночная (2–6)</button>
+                <button id="btn-mode-team" class="toggle-btn" onclick="setMode('team')">👥 Команды (2–3)</button>
+              </div>
+            </div>
+            <div>
+              <div class="section-label">Количество участников</div>
+              <div id="count-buttons" class="toggle-row"></div>
+            </div>
+            <div>
+              <div class="section-label">Штрафы за ошибку</div>
+              <div class="toggle-row">
+                <button id="btn-pen-off" class="toggle-btn active" onclick="setPenalty(false)">Без штрафов (0)</button>
+                <button id="btn-pen-on" class="toggle-btn" onclick="setPenalty(true)">Штраф (−50%)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-label">
+            <span>Участники игры (нажмите на смайлик, чтобы сменить аватар)</span>
+          </div>
+          <div id="players-setup-list" class="players-setup-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-label">Выберите круг (у каждого круга свои 25 вопросов + финал)</div>
+          <div id="rounds-grid" class="rounds-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-label">📜 Короткие правила игры</div>
+          <div class="rules-mini">
+            <div><strong>Ведущий играет сам:</strong> ответы скрыты до нажатия «Показать ответ» (<code>Пробел</code>).</div>
+            <div id="start-penalty-rule"><strong>Штрафы:</strong> за неверный ответ списывается 0 баллов.</div>
+            <div><strong>Без таймера:</strong> обсуждайте спокойно всей семьёй, пока кто-то не ответит.</div>
+            <div><strong>Кнопки на телефонах:</strong> загораются сразу при открытии вопроса; при ошибке ход открывается другим!</div>
+          </div>
+        </div>
+
+        <div class="card ai-strip">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span style="font-weight:800;color:var(--gold-bright);">🎨 Иллюстрации к вопросам</span>
+            <span id="ai-cache-badge" class="badge">Кэш: 0 картинок</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-icon" onclick="openApiModal()">🔑 API-ключ</button>
+            <button class="btn-icon" onclick="clearImageCache()">🗑️ Очистить кэш</button>
+          </div>
+        </div>
+
+        <div class="start-actions">
+          <button class="btn btn-gold btn-lg" onclick="startGame()">🎁 Начать игру</button>
+          <button class="btn" onclick="openPhoneLobby()">📱 Подключить телефоны (<span id="start-conn-count">0</span>)</button>
+          <button class="btn-icon" onclick="enterPlayerMode()">🎮 Войти как игрок</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SCREEN 2: GAME BOARD
+         ==================================================================== -->
+    <section id="screen-board" class="screen">
+      <header class="top-bar">
+        <div class="top-brand">
+          <span class="top-title">🎄 Новогодний Свояк</span>
+          <span id="board-round-badge" class="badge badge-gold">Круг 1</span>
+          <span id="board-pen-badge" class="badge">Без штрафов</span>
+        </div>
+        <div class="top-actions">
+          <button id="btn-board-phones" class="btn-icon" onclick="openPhoneLobby()">📱 Кнопки (0)</button>
+          <button class="btn-icon" onclick="openRulesModal()">📜 Правила</button>
+          <button id="btn-snow" class="btn-icon active-state" onclick="toggleSnow()">❄️ Снег</button>
+          <button id="btn-sound" class="btn-icon active-state" onclick="toggleSound()">🔊 Звук</button>
+          <button class="btn-icon" onclick="toggleFullscreen()">⛶ Экран</button>
+          <button class="btn-icon" style="border-color:var(--gold);color:var(--gold-bright);" onclick="goToFinal()">🏁 Финал</button>
+          <button class="btn-icon" onclick="openConfirmReset()">🔄 Меню</button>
+        </div>
+      </header>
+
+      <div class="board-scroll">
+        <div id="board-grid" class="board-grid"></div>
+      </div>
+
+      <footer id="scoreboard" class="scoreboard"></footer>
+    </section>
+
+    <!-- ====================================================================
+         SCREEN 3: FINAL ROUND
+         ==================================================================== -->
+    <section id="screen-final" class="screen">
+      <div class="final-wrap">
+        <header class="top-bar">
+          <div class="top-brand">
+            <span class="top-title">🏁 Финальный раунд</span>
+            <span id="final-theme-badge" class="badge badge-gold">Тема</span>
+          </div>
+          <div class="top-actions">
+            <button class="btn-icon" onclick="openPhoneLobby()">📱 Кнопки</button>
+            <button class="btn-icon" onclick="backToBoard()">← На табло</button>
+          </div>
+        </header>
+
+        <div id="final-step-bets" class="card" style="display:flex;flex-direction:column;gap:14px;">
+          <div style="text-align:center;">
+            <div style="font-size:0.85rem;color:var(--gold);font-weight:800;text-transform:uppercase;">Тема финала</div>
+            <h2 id="final-theme-title" style="font-size:clamp(1.4rem,3vw,2.2rem);margin-top:4px;"></h2>
+            <p style="color:var(--text-muted);margin-top:4px;font-size:0.95rem;">Сделайте ставки (вручную ниже или тайно с телефонов)</p>
+          </div>
+          <div id="final-bets-grid" class="final-grid"></div>
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-gold" onclick="showFinalQuestion()">Открыть финальный вопрос →</button>
+          </div>
+        </div>
+
+        <div id="final-step-question" class="card" style="display:none;flex-direction:column;gap:14px;">
+          <div class="q-body">
+            <div class="q-visual-col">
+              <div id="final-visual" class="visual-frame" onclick="zoomFromElement(this)"></div>
+              <div class="visual-actions">
+                <button id="btn-gen-final" class="btn-icon" onclick="generateImageForFinal(false)">✨ Сгенерировать</button>
+                <button id="btn-regen-final" class="btn-icon" onclick="generateImageForFinal(true)" style="display:none;">🔄 Перегенерировать</button>
+                <button id="btn-2d-final" class="btn-icon" onclick="show2DForFinal()" style="display:none;">🎨 2D</button>
+              </div>
+              <div id="final-visual-status" class="visual-status"></div>
+            </div>
+            <div class="q-text-col">
+              <div id="final-q-text" class="q-text"></div>
+              <div id="final-answer-box" class="answer-box"></div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button id="btn-final-reveal-secrets" class="btn" style="display:none;" onclick="revealFinalSecrets()">🔓 Вскрыть тайные ставки и ответы</button>
+                <button id="btn-final-reveal-answer" class="btn btn-gold" onclick="revealFinalAnswer()">👁️ Показать ответ</button>
+              </div>
+            </div>
+          </div>
+          <div id="final-scoring-grid" class="final-grid"></div>
+          <div style="display:flex;justify-content:center;">
+            <button class="btn btn-emerald" style="padding:12px 26px;font-size:1.05rem;" onclick="finishGameToWinner()">🏆 Подвести итоги</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SCREEN 4: WINNER PODIUM
+         ==================================================================== -->
+    <section id="screen-winner" class="screen">
+      <div class="winner-wrap">
+        <h1 class="hero-title">🏆 Итоги игры</h1>
+        <div id="podium-box" class="podium"></div>
+        <div id="leaderboard-box" class="leaderboard"></div>
+
+        <div id="next-round-box" class="card" style="display:none;width:100%;flex-direction:column;align-items:center;gap:10px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;font-size:0.95rem;">
+            <input type="checkbox" id="chk-keep-scores" checked style="width:18px;height:18px;accent-color:var(--gold);">
+            Сохранить накопленные баллы на следующий круг
+          </label>
+          <button id="btn-next-round" class="btn btn-gold" onclick="startNextRound()">🎄 Перейти к следующему кругу</button>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+          <button class="btn" onclick="openConfirmReset()">🔄 В меню / Новая игра</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SCREEN 5: PHONE BUZZER CONTROLLER
+         ==================================================================== -->
+    <section id="screen-phone" class="screen">
+      <div class="phone-header">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <span id="phone-avatar" style="font-size:1.7rem;">📱</span>
+          <div style="min-width:0;">
+            <div id="phone-name" style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Игрок</div>
+            <div id="phone-status" style="font-size:0.78rem;color:var(--text-muted);">Не подключён</div>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;">Счёт</div>
+          <div id="phone-score" style="font-size:1.25rem;font-weight:900;color:var(--gold-bright);">—</div>
+        </div>
+      </div>
+
+      <div id="phone-main" class="phone-main"></div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+        <button id="phone-btn-change" class="btn-icon" style="display:none;" onclick="phoneChangeSlot()">👤 Сменить игрока</button>
+        <button class="btn-icon" onclick="exitPlayerMode()">✕ Выйти</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================================================================
+       MODALS (ALL HIDDEN BY DEFAULT)
+       ====================================================================== -->
+
+  <!-- Question Modal -->
+  <div id="modal-question" class="modal-overlay" onclick="if(event.target===this) closeQuestionModal()">
+    <div class="modal-card">
+      <div class="q-header">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="q-theme-badge" class="badge badge-gold">Тема</span>
+          <span id="q-val-badge" class="badge">100</span>
+        </div>
+        <button class="btn-icon" onclick="closeQuestionModal()">← На табло (Esc)</button>
+      </div>
+
+      <div id="q-special-bar" class="q-special-bar"></div>
+
+      <div id="q-buzzer-banner" class="q-buzzer-banner">
+        <span id="q-buzzer-text">🔔 Отвечает: ...</span>
+        <button class="btn-icon" onclick="resetBuzzerPress()">🔓 Сбросить</button>
+      </div>
+
+      <div class="q-body">
+        <div class="q-visual-col">
+          <div id="q-visual" class="visual-frame" onclick="zoomFromElement(this)" title="Нажмите, чтобы увеличить"></div>
+          <div class="visual-actions">
+            <button id="btn-gen-q" class="btn-icon" onclick="generateImageForActiveQ(false)">✨ Сгенерировать картинку</button>
+            <button id="btn-regen-q" class="btn-icon" onclick="generateImageForActiveQ(true)" style="display:none;">🔄 Перегенерировать</button>
+            <button id="btn-2d-q" class="btn-icon" onclick="show2DForActiveQ()" style="display:none;">🎨 2D</button>
+          </div>
+          <div id="q-visual-status" class="visual-status"></div>
+        </div>
+
+        <div class="q-text-col">
+          <div id="q-text" class="q-text"></div>
+          <div id="q-answer-box" class="answer-box"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btn-reveal-answer" class="btn btn-gold" onclick="revealQuestionAnswer()">👁️ Показать ответ (Пробел)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="q-players-panel" class="q-players-panel"></div>
+    </div>
+  </div>
+
+  <!-- Phone Lobby Modal -->
+  <div id="modal-phone-lobby" class="modal-overlay" onclick="if(event.target===this) closePhoneLobby()">
+    <div class="modal-card" style="max-width:740px;">
+      <div class="q-header">
+        <span style="font-weight:900;font-size:1.15rem;color:var(--gold-bright);">📱 Подключение телефонов (Кнопки)</span>
+        <button class="btn-icon" onclick="closePhoneLobby()">✕ Закрыть</button>
+      </div>
+      <div class="lobby-layout">
+        <div id="lobby-qr-box" class="qr-box">Создаём...</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <p style="color:var(--text-muted);font-size:0.92rem;">Наведите камеру телефона на QR-код или откройте ссылку и введите код комнаты:</p>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span id="lobby-room-code" class="room-code-big">----</span>
+            <button id="btn-copy-link" class="btn btn-gold" onclick="copyRoomLink()">📋 Копировать ссылку</button>
+            <button class="btn-icon" onclick="testBuzzerSound()">🧪 Тест кнопки</button>
+          </div>
+          <div id="lobby-status" style="font-size:0.88rem;color:#6ee7b7;font-weight:700;">Подключение к серверу комнат...</div>
+          <div id="lobby-file-warn" class="warn-box" style="display:none;">
+            <strong>⚠️ Файл открыт локально (<code>file://</code>).</strong> Чтобы телефоны могли подключиться по QR-коду, закиньте этот файл на бесплатный хостинг (например, <strong>app.netlify.com/drop</strong>) и откройте полученную HTTPS-ссылку.
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="section-label">Статус участников</div>
+        <div id="lobby-players-list" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- API Key Modal -->
+  <div id="modal-api-key" class="modal-overlay" onclick="if(event.target===this) closeApiModal()">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="q-header">
+        <span style="font-weight:900;font-size:1.1rem;color:var(--gold-bright);">🔑 Настройка API-ключа</span>
+        <button class="btn-icon" onclick="closeApiModal()">✕ Закрыть</button>
+      </div>
+      <div class="tab-row">
+        <button id="tab-openrouter" class="tab-btn active" onclick="setApiTab('openrouter')">🌐 OpenRouter</button>
+        <button id="tab-gemini" class="tab-btn" onclick="setApiTab('gemini')">🍌 Gemini (Nano Banana)</button>
+        <button id="tab-deepseek" class="tab-btn" onclick="setApiTab('deepseek')">🐋 DeepSeek</button>
+      </div>
+
+      <div id="api-panel-openrouter" style="display:flex;flex-direction:column;gap:8px;">
+        <label style="font-size:0.86rem;color:var(--text-muted);">Ключ OpenRouter (<code>sk-or-v1-...</code>):</label>
+        <input type="password" id="inp-or-key" placeholder="sk-or-v1-...">
+        <label style="font-size:0.86rem;color:var(--text-muted);">Модель:</label>
+        <select id="inp-or-model">
+          <option value="google/gemini-2.5-flash-image">Nano Banana (google/gemini-2.5-flash-image)</option>
+          <option value="google/gemini-3.1-flash-image-preview">Nano Banana 2 (google/gemini-3.1-flash-image-preview)</option>
+          <option value="deepseek/deepseek-chat">DeepSeek Chat (2D SVG)</option>
+          <option value="openrouter/free">Бесплатная модель (2D SVG)</option>
+        </select>
+        <input type="text" id="inp-or-custom" placeholder="Или своя модель (необязательно)">
+      </div>
+
+      <div id="api-panel-gemini" style="display:none;flex-direction:column;gap:8px;">
+        <label style="font-size:0.86rem;color:var(--text-muted);">Прямой ключ Google Gemini API:</label>
+        <input type="password" id="inp-gem-key" placeholder="AIza...">
+        <p style="font-size:0.8rem;color:var(--text-muted);">Если вставить ключ <code>sk-or-v1-...</code>, он автоматически отправится через OpenRouter.</p>
+      </div>
+
+      <div id="api-panel-deepseek" style="display:none;flex-direction:column;gap:8px;">
+        <label style="font-size:0.86rem;color:var(--text-muted);">Прямой ключ DeepSeek API (генерация 2D SVG):</label>
+        <input type="password" id="inp-ds-key" placeholder="sk-...">
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button class="btn" onclick="closeApiModal()">Отмена</button>
+        <button class="btn btn-gold" onclick="saveApiSettings()">💾 Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="modal-rules" class="modal-overlay" onclick="if(event.target===this) closeRulesModal()">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="q-header">
+        <span style="font-weight:900;font-size:1.1rem;color:var(--gold-bright);">📜 Правила игры</span>
+        <button class="btn-icon" onclick="closeRulesModal()">✕ Закрыть</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:0.96rem;line-height:1.5;color:#e2e8f0;">
+        <p>1. <strong>Выбор вопроса:</strong> текущий игрок или команда называет тему и номинал (от 100 до 500).</p>
+        <p>2. <strong>Ведущий играет сам:</strong> ответ скрыт до нажатия «Показать ответ» (<code>Пробел</code>).</p>
+        <p>3. <strong>Кнопки на телефонах:</strong> загораются сразу при открытии вопроса. При ошибке этого игрока блокирует, а у остальных кнопка снова активна.</p>
+        <p>4. <strong>Спецвопросы:</strong> 🐈 «Кот в мешке» — нужно передать вопрос другому; 🔨 «Аукцион» — можно поставить свою сумму.</p>
+        <p id="modal-rules-penalty">5. <strong>Штрафы:</strong> сейчас выбран мягкий режим без штрафов.</p>
+        <p>6. <strong>Финал:</strong> ставки и ответы можно вводить на телевизоре или тайно с телефонов.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zoom Modal -->
+  <div id="modal-zoom" class="modal-overlay" onclick="closeZoom()">
+    <div id="zoom-content" onclick="event.stopPropagation()"></div>
+  </div>
+
+  <!-- Confirm Reset Modal -->
+  <div id="modal-confirm-reset" class="modal-overlay" onclick="if(event.target===this) closeConfirmReset()">
+    <div class="modal-card" style="max-width:420px;text-align:center;align-items:center;">
+      <div style="font-size:2.4rem;">🔄</div>
+      <div style="font-weight:800;font-size:1.2rem;">Вернуться в меню?</div>
+      <p style="color:var(--text-muted);font-size:0.92rem;">Текущие открытые ячейки будут сброшены, отметки сыгранных кругов сохранятся.</p>
+      <div style="display:flex;gap:10px;">
+        <button class="btn" onclick="closeConfirmReset()">Отмена</button>
+        <button class="btn btn-danger" onclick="confirmResetToMenu()">В меню</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ========================================================================
+       1. SAFE STORAGE & HELPERS
+       ======================================================================== */
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[c]);
+    }
+
+    function lsGet(k, def = null) {
+      try { const v = localStorage.getItem(k); return v !== null ? v : def; } catch (e) { return def; }
+    }
+    function lsSet(k, v) {
+      try { localStorage.setItem(k, v); } catch (e) {}
+    }
+
+    /* ========================================================================
+       2. PROCEDURAL 2D SVG ILLUSTRATION GENERATOR (COMPACT & 100% OFFLINE)
+       ======================================================================== */
+    const THEME_PALETTES = [
+      ['#2e1065', '#6d28d9', '#f59e0b'], // 0 Memes
+      ['#064e3b', '#0f766e', '#fde047'], // 1 School
+      ['#451a03', '#92400e', '#fbbf24'], // 2 Soviet
+      ['#0c4a6e', '#1d4ed8', '#38bdf8'], // 3 Holiday Movies
+      ['#4c0519', '#9f1239', '#fcd34d']  // 4 Food & Traditions
+    ];
+
+    function hashStr(s) {
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h);
+    }
+
+    function buildIllustrationSVG(scene, themeIdx = 0, seed = 'x', label = '') {
+      const pal = THEME_PALETTES[themeIdx % THEME_PALETTES.length];
+      const parts = (scene || '✨|🎄|⭐').split('|');
+      const mainEmoji = parts[0] || '🎄';
+      const leftEmoji = parts[1] || '✨';
+      const rightEmoji = parts[2] || '⭐';
+      const h = hashStr(String(seed));
+      const gid = 'g' + (h % 99999);
+      const cx = 140 + (h % 120);
+      const cy = 90 + (h % 70);
+      const safeLabel = escapeHtml(label).slice(0, 26);
+
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="100%" height="100%">
+        <defs>
+          <linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${pal[0]}"/>
+            <stop offset="60%" stop-color="${pal[1]}"/>
+            <stop offset="100%" stop-color="#0b132b"/>
+          </linearGradient>
+          <radialGradient id="${gid}r" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="${pal[2]}" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="${pal[2]}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="400" height="300" fill="url(#${gid})"/>
+        <circle cx="${cx}" cy="${cy}" r="130" fill="url(#${gid}r)"/>
+        <circle cx="52" cy="48" r="${18 + (h % 16)}" fill="#fff" fill-opacity="0.06"/>
+        <circle cx="348" cy="240" r="${24 + (h % 20)}" fill="${pal[2]}" fill-opacity="0.1"/>
+        <path d="M0 245 Q100 ${220 + (h % 25)} 200 248 T400 238 L400 300 L0 300 Z" fill="#000" fill-opacity="0.22"/>
+        <text x="95" y="135" font-size="48" text-anchor="middle" dominant-baseline="middle" opacity="0.82">${leftEmoji}</text>
+        <text x="305" y="128" font-size="48" text-anchor="middle" dominant-baseline="middle" opacity="0.82">${rightEmoji}</text>
+        <text x="200" y="152" font-size="108" text-anchor="middle" dominant-baseline="middle">${mainEmoji}</text>
+        ${safeLabel ? `<rect x="70" y="242" width="260" height="32" rx="16" fill="#081121" fill-opacity="0.62" stroke="${pal[2]}" stroke-opacity="0.45"/>
+        <text x="200" y="263" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#f8fafc" text-anchor="middle">${safeLabel}</text>` : ''}
+      </svg>`;
+    }
+
+    /* ========================================================================
+       3. QUESTION BANK: 5 UNIQUE ROUNDS (125 QUESTIONS + 5 FINALS)
+       ======================================================================== */
+    function Q(q, a, scene, prompt, special) {
+      return { q, a, scene, prompt, special: special || null };
+    }
+
+    const ROUNDS = [
+      {
+        id: 1, title: 'Круг 1: Новогодняя классика', sub: 'Баланс хитов и мемов',
+        themes: [
+          { title: 'Мемы и интернет', questions: [
+            Q('В каком меме маленькая собачка в шляпе сидит в горящей комнате и спокойно пьёт кофе?', 'This is Fine («Всё хорошо»)', '🐶|🔥|☕', 'Recreate the iconic This is Fine meme cartoon style: cute dog wearing bowler hat sitting calmly at table drinking coffee inside a burning room with bright orange flames, no text'),
+            Q('Какой мем с вымышленным мужчиной перед синим фоном и восходящей оранжевой стрелкой символизирует сомнительную «финансовую удачу»?', 'Stonks («Стонкс»)', '📈|🧑‍💼|💹', '3D rendered meme aesthetic of a smooth bald mannequin businessman in a dark suit standing in front of an upward glowing orange stock market graph arrow on blue background, no text'),
+            Q('Сколько котов (по классическому счёту) будили Наташу со словами «Мы там всё уронили»?', 'Четыре (два сидят близко, двое на заднем плане)', '🐱|⏰|🛏️', 'Four cats looking down from above directly at camera against white ceiling, POV waking up meme style, authentic candid phone photo look, no text', 'cat'),
+            Q('Кто играет на игрушечном синтезаторе в одном из самых старых вирусных видео на YouTube 2007 года?', 'Кот (Keyboard Cat)', '🐈|🎹|🎵', 'Orange tabby cat wearing a light blue button-up shirt playing a vintage electronic keyboard synthesizer, retro 2000s home video frame look, no text'),
+            Q('Как зовут безглазого серого персонажа-скульптуру из Лейденского университета, который в Рунете стал символом терпеливого ожидания?', 'Ждун (Homunculus Loxodontus)', '🛋️|⏳|🐘', 'Gray plump sculpture creature resembling a northern elephant seal with human hands folded politely over its belly sitting on a wooden bench in a museum hallway, realistic photo, no text')
+          ]},
+          { title: 'Школьная программа', questions: [
+            Q('Какой химический элемент в таблице Менделеева обозначается символом «Fe»?', 'Железо (Ferrum)', '🧲|⚗️|🛠️', 'Close-up documentary photograph of metallic iron filings arranged near a horseshoe magnet on a wooden school laboratory desk'),
+            Q('Кто автор романа «Война и мир»?', 'Лев Николаевич Толстой', '📖|✍️|🕯️', 'Classic realistic museum-style oil portrait inspired by 19th-century Russian novelist with long white beard in dark peasant shirt holding a book, no text'),
+            Q('Чему равна сумма углов любого треугольника на плоскости?', '180 градусов', '📐|📏|🔺', 'Documentary photo of a wooden geometry triangle ruler, brass protractor, and chalk drawing of a triangle on a green school blackboard'),
+            Q('Как называется самая длинная река в мире (по большинству современных школьных учебников — наравне с Амазонкой)?', 'Нил (или Амазонка — засчитываются оба)', '🌊|🏜️|🗺️', 'Aerial realistic photograph of a huge winding river cutting through golden desert sand with lush green banks and palm trees'),
+            Q('Какое агрегатное состояние вещества образуется при сублимации льда (минуя жидкую фазу)?', 'Газ (водяной пар)', '🧊|💨|🌡️', 'Macro scientific photograph of dry ice block releasing dense white vapor mist on a dark lab surface', 'auction')
+          ]},
+          { title: 'Советский быт и кино', questions: [
+            Q('Какой предмет обязательно висел почти в каждой советской квартире прямо над кроватью или диваном для тепла и уюта?', 'Ковёр', '🧶|🛋️|📺', 'Authentic 1980s Soviet apartment living room photograph featuring a large ornate red patterned wool carpet hanging on the wall above a beige sofa, warm lamp light'),
+            Q('В какой квартире по фильму «Ирония судьбы» жили и московский Женя, и ленинградская Надя (назовите улицу)?', '3-я улица Строителей, дом 25, кв. 12', '🗝️|🏢|❄️', 'Retro 1970s Soviet winter evening street photograph of identical concrete panel apartment buildings glowing with warm yellow windows and falling snow'),
+            Q('Какое устройство с решётчатым вращающимся диском использовали в СССР, чтобы набирать номер телефона?', 'Дисковый телефон', '☎️|🔌|📞', 'Authentic 1970s vintage Soviet beige rotary dial telephone sitting on a wooden nightstand with a lace doily'),
+            Q('Кто в фильме «Карнавальная ночь» произнёс знаменитую фразу про жизнь на Марсе: «Есть ли жизнь на Марсе, нет ли жизни на Марсе — это науке неизвестно»?', 'Лектор (Сергей Филиппов)', '🎤|🌌|🎄', 'Vintage 1950s Soviet comedy film still aesthetic: eccentric lecturer in dark suit adjusting round glasses at a wooden podium under festive garlands, no text'),
+            Q('Как называлась популярная советская стиральная машина с круглым баком и отдельным отжимом (или «полуавтомат»), которую часто таскали вдвоём?', '«Малютка» (или «Рига» / «Вятка»)', '🧺|🫧|🏠', 'Authentic 1980s Soviet bathroom retro photo showing a compact round white vintage washing machine with mechanical timer knob', 'cat')
+          ]},
+          { title: 'Новогодний телемарафон', questions: [
+            Q('Как зовут мальчика (его сыграл Маколей Калкин), которого семья случайно забыла дома на Рождество в фильме «Один дома»?', 'Кевин Маккаллистер', '👦|🏠|🎄', '35mm 1990s Hollywood movie still of a large brick suburban Chicago house decorated with warm Christmas lights in deep snow at night, cozy glowing windows, no text'),
+            Q('С какой платформы лондонского вокзала Кингс-Кросс отправляется поезд «Хогвартс-Экспресс» в фильмах о Гарри Поттере?', 'Платформа 9 и 3/4', '🚂|🦉|🧱', 'Cinematic film still of a classic red steam locomotive puffing thick white smoke at an old Victorian brick train station platform with leather trunks and an owl cage'),
+            Q('Кто пытался украсть Рождество у жителей Ктограда в известной сказке и фильме с Джимом Керри?', 'Гринч', '💚|🎁|🏔️', 'Cinematic movie still of a snowy crooked fairy-tale mountain overlooking a glowing village town covered in colorful Christmas lights at night, playful green furry hand reaching for an ornament'),
+            Q('Как зовут белого полярного поезда-машиниста или само название мультфильма, где мальчик едет на Северный полюс в пижаме?', '«Полярный экспресс»', '🚆|🔔|❄️', 'Cinematic winter night scene of a glowing vintage black steam train speeding across a snowy wooden trestle bridge beneath the northern lights'),
+            Q('В каком культовом боевике, который многие считают рождественским фильмом, Джон Макклейн спасает заложников в небоскрёбе «Накатоми Плаза»?', '«Крепкий орешек» (Die Hard)', '🏢|🔥|🎄', '1988 35mm action movie still of a modern Los Angeles glass skyscraper lit up at night during a Christmas party with flickering lights on upper floors', 'auction')
+          ]},
+          { title: 'Новогодний стол и традиции', questions: [
+            Q('Какой цитрус в России стал главным символом запаха Нового года?', 'Мандарин', '🍊|❄️|🎄', 'Vibrant realistic close-up food photograph of fresh ripe tangerines with green leaves and peeled segments on a festive wooden table with pine branches'),
+            Q('В какой стране в новогоднюю полночь принято успеть съесть 12 виноградин под бой часов?', 'Испания', '🍇|🕛|🥂', 'Realistic festive photo of a crystal bowl with 12 green grapes next to champagne flutes and an antique clock showing midnight'),
+            Q('Какой ингредиент в классическом «Оливье» (по версии Люсьена Оливье XIX века) заменили в советское время на варёную колбасу?', 'Рябчик (дичь)', '🥗|🥄|🥬', 'Authentic overhead food photograph of classic Russian Olivier salad in a cut crystal bowl with fresh dill sprig and golden holiday bokeh'),
+            Q('Как называют итальянского «Деда Мороза» или добрую ведьму, приносящую подарки 6 января?', 'Бефана (или Баббо Натале)', '🧹|🎁|🧦', 'Atmospheric realistic winter photograph of a cozy Italian stone chimney roof with festive glowing window lights and wool stockings'),
+            Q('В какой стране под Новый год принято выкидывать старую мебель и ненужные вещи (как символ обновления)?', 'Италия (иногда традицию приписывают ЮАР)', '🪑|🪟|🎆', 'Night street photography of a festive European old town square lit with garlands and warm fireworks reflecting on cobblestones')
+          ]}
+        ],
+        final: Q('В какой стране Новый год наступает раньше всех в мире среди крупных населённых государств (на островах Лайн)?', 'Кирибати (остров Рождества / Киритимати)', '🌏|🕛|🎆', 'Stunning realistic photograph of first sunrise breaking over a serene Pacific coral atoll palm beach with sparkling turquoise water and celebratory lantern light')
+      },
+      {
+        id: 2, title: 'Круг 2: Зимний драйв', sub: 'Новые фильмы и факты',
+        themes: [
+          { title: 'Мемы и интернет', questions: [
+            Q('Какой мини-персонаж появляется в браузере Google Chrome, когда пропадает интернет?', 'Динозаврик (T-Rex)', '🦖|🌵|📡', 'Minimalist retro pixel-style photograph of a toy tiny T-Rex figurine standing next to a mini desert cactus beside a laptop keyboard, no text'),
+            Q('В меме с двумя собаками породы сиба-ину одна накачанная (символ прошлого), а вторая маленькая и плачущая (символ настоящего). Как зовут маленькую?', 'Чимс (Cheems)', '🐕|💪|😢', 'Humorous meme photo aesthetic of two Shiba Inu dogs side by side: one proud muscular-looking Shiba and one small shy hunched Shiba, realistic look, no text'),
+            Q('Какой рэпер в оранжевой куртке сначала отворачивается, а потом одобрительно кивает в популярном меме выбора?', 'Дрейк (Drake)', '🕺|✋|👉', 'Pop culture meme recreation aesthetic: a bearded man in a bright orange puffer jacket smiling and pointing sideways against a bright yellow background, no text'),
+            Q('В меме «Неверный парень» (Distracted Boyfriend) молодой человек оборачивается на девушку в красном. Что обычно подписывают над его девушкой?', 'То, что у него уже есть (привычка / работа / старый проект)', '👀|❤️|😠', 'Candid sunlit European city street photo recreation of a man looking back over his shoulder at a woman in a red dress while his annoyed girlfriend stands next to him, no text', 'cat'),
+            Q('Что за белый поезд или персонаж стал символом фразы «Поверь в себя, ты справишься»?', 'Паровозик, который смог (Томас / детский мем)', '🚂|⛰️|✨', 'Nostalgic colorful miniature photograph of a cheerful blue toy steam train climbing up a steep wooden ramp toward sunny clouds')
+          ]},
+          { title: 'Школьная программа', questions: [
+            Q('Какая планета Солнечной системы известна своими огромными яркими кольцами?', 'Сатурн', '🪐|🌌|✨', 'Crisp realistic astronomical space photograph of Saturn showing its iconic golden icy rings against deep dark starfield'),
+            Q('Сколько хромосом в клетках здорового человека (полный диплоидный набор)?', '46 (23 пары)', '🧬|🔬|🧪', 'Realistic scientific 3D photography of a glowing DNA double helix structure in cool blue and gold lighting inside a lab'),
+            Q('Кто сформулировал три закона движения тел, объяснив в том числе падение яблока?', 'Исаак Ньютон', '🍎|📜|⚖️', 'Classic realistic still life photograph of a ripe red apple resting on an open antique leather physics book beside a brass compass'),
+            Q('Какой океан является самым большим по площади на Земле?', 'Тихий океан', '🌊|🐋|🌍', 'Breathtaking satellite earth photograph focusing on the vast deep blue Pacific Ocean with wispy white clouds'),
+            Q('Как называется процесс превращения воды из газообразного состояния обратно в жидкое (например, роса)?', 'Конденсация', '💧|🌿|🌫️', 'Macro nature photograph of crisp morning dew droplets glistening on a fresh green blade of grass in soft sunlight', 'auction')
+          ]},
+          { title: 'Советский быт и кино', questions: [
+            Q('Из какого фильма фраза «Огласите весь список, пожалуйста!»?', '«Операция «Ы» и другие приключения Шурика»', '📝|🏗️|🧢', 'Vintage 1965 Soviet comedy movie still aesthetic: cheerful man in casual shirt holding a long rolled paper list on a bright sunny construction yard, no text'),
+            Q('Как назывался главный предмет на праздничной стене — гирлянда, а что вешали на ёлку из пушистой блестящей фольги?', 'Мишура (и дождик)', '✨|🎄|🪩', 'Nostalgic close-up photo of vintage 1970s Soviet glass Christmas ornaments and shimmering silver tinsel foil draped over spruce branches'),
+            Q('Какое блюдо в фильме «Девчата» Тося Кислицына перечисляла с гордостью в столовой (назовите главный овощ)?', 'Картошка (жареная, пюре, фри...)', '🥔|🍽️|🍲', 'Retro 1960s Soviet wooden canteen table photo showing a steaming ceramic bowl of boiled potatoes with butter and fresh dill'),
+            Q('Кто в фильме «Бриллиантовая рука» пел «Песню про зайцев» в ресторане «Плакучая ива»?', 'Семён Семёнович Горбунков (Юрий Никулин)', '🐇|🎤|🎶', 'Vintage 1968 Soviet movie still aesthetic of a charismatic actor singing into a retro chrome microphone in a dimly lit restaurant with warm festive lights'),
+            Q('Каким предметом в советских школах и домах измеряли температуру тела, пряча его под мышку?', 'Ртутный градусник', '🌡️|🛏️|☕', 'Authentic retro close-up photograph of a classic glass analog thermometer in a white plastic tube on a wooden bedside table', 'cat')
+          ]},
+          { title: 'Новогодний телемарафон', questions: [
+            Q('Во втором фильме «Один дома» (Затерянный в Нью-Йорке) в каком знаменитом отеле остановился Кевин?', 'Отель «Плаза» (The Plaza)', '🏨|🗽|❄️', '1992 movie still photograph of the grand illuminated Plaza Hotel facade near Central Park in New York City covered in snowy Christmas lights'),
+            Q('Какой подарок на своё первое Рождество в Хогвартсе получил Гарри Поттер от неизвестного дарителя (бывшая вещь отца)?', 'Мантия-невидимка', '🧥|🕯️|🎄', 'Cinematic fantasy film still of a shimmering silver silk cloak draped over a wooden table in a cozy stone dormitory lit by candles and a tall decorated Christmas tree'),
+            Q('Как зовут смешного снеговика из мультфильма «Холодное сердце», который обожает жаркие объятия?', 'Олаф', '⛄|🥕|☀️', 'Cinematic snowy alpine forest photograph featuring a cheerful small snowman with a carrot nose and twig arms smiling in bright winter sunlight'),
+            Q('В какой советской новогодней сказке Настенька отвечает Морозко: «Тепло ли тебе, девица? — Тепло, Морозко!»?', '«Морозко»', '❄️|🌲|🧤', 'Classic 1964 fairy-tale winter forest film still of deep sparkling snow-covered spruce trees under pale blue twilight sky'),
+            Q('В фильме «Отпуск по обмену» (The Holiday) героини Кэмерон Диас и Кейт Уинслет обмениваются домами между Лос-Анджелесом и какой страной?', 'Англия (Великобритания)', '🏡|✈️|⛄', 'Cozy cinematic winter photograph of a charming small English stone cottage with thatched roof and snow-dusted garden glowing warmly at dusk', 'auction')
+          ]},
+          { title: 'Новогодний стол и традиции', questions: [
+            Q('Какой салат с яркой свёклой и солёной рыбой «укладывают слоями» под майонезом?', 'Сельдь под шубой', '🐟|🟣|🥗', 'Realistic festive food photograph of layered Russian Dressed Herring salad showing vibrant purple beet layer on a glass platter with holiday candles'),
+            Q('В какой стране на Новый год дарят и хранят красные конверты с деньгами («хунбао»)?', 'Китай', '🧧|🐉|🎆', 'Vibrant realistic photograph of ornate red and gold lucky money envelopes scattered beside glowing Chinese paper lanterns'),
+            Q('Как называется традиционный итальянский высокий рождественский кекс с изюмом и цукатами?', 'Панеттоне', '🍞|🍇|☕', 'Authentic bakery food photograph of a tall domed golden panettone cake dusted with powdered sugar with a slice revealing airy crumb and raisins'),
+            Q('Какой согревающий напиток на основе вина (или сока) со специями и апельсином популярен на зимних ярмарках Европы?', 'Глинтвейн', '🍷|🍊|⭐', 'Cozy realistic winter market photo of a steaming glass mug of mulled wine garnished with cinnamon sticks, star anise, and an orange slice'),
+            Q('Какую ягоду в США и Европе часто вешают над дверью на Рождество: считается, что под ней нужно поцеловаться?', 'Омела', '🌿|💋|❄️', 'Crisp close-up winter photograph of a mistletoe sprig with green leaves and translucent white berries tied with a red satin ribbon')
+          ]}
+        ],
+        final: Q('В какой стране по традиции в новогоднюю ночь бьют о порог друзей старую посуду — считается, что чем больше осколков, тем удачнее год?', 'Дания', '🍽️|🚪|🎉', 'Charming snowy Copenhagen street photograph at night with warm glowing historic colorful townhouses, bicycles, and festive string lights')
+      },
+      {
+        id: 3, title: 'Круг 3: Семейный баттл', sub: 'Для всех поколений',
+        themes: [
+          { title: 'Мемы и интернет', questions: [
+            Q('Какой смайлик/мем с огромными слезами радости долгое время был самым популярным в мире?', 'Смех до слёз 😂', '😂|📱|💬', 'Playful realistic photograph of a glowing smartphone screen surrounded by colorful soft bokeh lights in a cozy living room'),
+            Q('Как называется мем, где женщина кричит и указывает пальцем, а за столом с салатом сидит недовольный белый кот?', 'Woman Yelling at a Cat', '😾|🥗|👉', 'Realistic candid dinner table photograph of a slightly grumpy white domestic cat sitting in a chair behind a fresh plate of salad, warm restaurant lighting, no text'),
+            Q('Какую фразу-пожелание часто пишут на открытках в мессенджерах: «Счастья, здоровья, ...» (ирония над семейными чатами)?', '«Пусть всё будет хорошо!» / «И денег побольше!»', '📱|🌹|✨', 'Humorous modern home photo of a coffee mug next to a smartphone displaying colorful celebratory confetti bokeh'),
+            Q('Кто в меме «Свидетель из Фрязино» в белых спортивных штанах стоит с невозмутимым лицом на свадьбе?', 'Случайный прохожий (стал культовым фотошоп-мемом)', '🧍|🕶️|📸', '2000s candid outdoor park photograph aesthetic showing a calm man in white track pants and dark leather jacket standing with hands in pockets', 'cat'),
+            Q('Как называется популярный формат коротких вертикальных видео, который сначала стал хитом в TikTok, а потом появился почти во всех соцсетях?', 'Reels / Shorts (короткие клипы)', '🎬|📱|🔥', 'Modern realistic photograph of a smartphone mounted on a small tripod ring light on a tidy creator desk')
+          ]},
+          { title: 'Школьная программа', questions: [
+            Q('Назовите столицу Австралии (подвох: это НЕ Сидней и НЕ Мельбурн!)', 'Канберра', '🦘|🗺️|🏛️', 'Crisp daytime aerial photograph of a modern planned city around a calm lake with parliament building and green hills in Australia'),
+            Q('Какой газ составляет около 78% земной атмосферы?', 'Азот', '🌬️|🌍|🧪', 'Atmospheric high-altitude photograph looking across the thin glowing blue horizon line of Earth atmosphere from space'),
+            Q('Кто написал знаменитую поэму «Мёртвые души»?', 'Николай Васильевич Гоголь', '📚|🪶|🔥', 'Authentic 19th-century Russian literary still life photo with antique quill pen, inkwell, candle, and thick old leather manuscript'),
+            Q('Сколько граней у обычного игрального кубика (куба)?', '6', '🎲|🔷|📐', 'Macro sharp studio photograph of a pair of translucent wooden and ivory dice resting on a dark green velvet table'),
+            Q('Какой орган в организме человека качает кровь по сосудам?', 'Сердце', '❤️|🩺|🔬', 'Clean realistic educational medical model photograph of a human anatomical heart resting beside a stethoscope on a white desk', 'auction')
+          ]},
+          { title: 'Советский быт и кино', questions: [
+            Q('В каком фильме прозвучала песня «Три белых коня» (она же главная зимняя песня института НУИНУ)?', '«Чародеи»', '🐎|❄️|🔮', 'Atmospheric 1982 Soviet winter fantasy film still of three white horses pulling a wooden sleigh through a snowy birch forest at twilight'),
+            Q('Из какого фильма Гайдая знаменитое «Закусывать надо!» и царь, случайно попавший в советскую Москву?', '«Иван Васильевич меняет профессию»', '👑|🧪|📞', 'Retro 1973 Soviet comedy film still aesthetic: majestic red royal robe and golden crown standing inside a bright 1970s Moscow apartment next to a blinking time machine panel'),
+            Q('Как называлась сетчатая сумка-мешок, с которой ходили за хлебом, молоком и мандаринами?', 'Авоська', '🛍️|🍊|🥖', 'Authentic nostalgic still life photograph of a woven cotton mesh string bag filled with fresh tangerines and glass milk bottles on a wooden table'),
+            Q('Кто в фильме «Любовь и голуби» любил фразу «Людк, а Людк!»?', 'Надя (или сам Василий Кузякин, в деревне — оба)', '🕊️|🏡|👕', 'Authentic warm 1984 rural Soviet summer courtyard photo with a wooden dovecote and white pigeons taking flight into a bright sky'),
+            Q('Какой вкусный десерт в СССР часто готовили без духовки — из печенья «Юбилейное», какао, масла и сгущёнки?', 'Шоколадная колбаса', '🍫|🍪|🔪', 'Delicious realistic homemade food photo of sliced chocolate biscuit sausage dessert dusted with powdered sugar on a vintage ceramic plate', 'cat')
+          ]},
+          { title: 'Новогодний телемарафон', questions: [
+            Q('Как звали двух незадачливых грабителей в фильме «Один дома» («Мокрые бандиты»)?', 'Гарри и Марв', '🧤|🔦|🪤', 'Humorous 1990s winter evening movie still of a snowy front porch step with a dangling paint can trap and Christmas lights'),
+            Q('Какое волшебное существо (животное) служит почтальоном и верным другом Гарри Поттера?', 'Полярная сова (Букля / Хедвиг)', '🦉|✉️|❄️', 'Magical realistic winter photograph of a snowy white owl carrying a parchment letter with a red wax seal flying past Gothic stone castle towers'),
+            Q('В каком фильме Уилл Феррелл играет человека, который вырос на Северном полюсе среди эльфов Санты?', '«Эльф» (Elf)', '🧝|🍝|🏙️', 'Playful realistic winter city photograph of bright yellow-and-green festive holiday decorations overlooking bustling snowy New York streets'),
+            Q('Кто написал знаменитую сказку «Щелкунчик и Мышиный король»?', 'Эрнст Теодор Амадей Гофман', '💂|🎄|🎶', 'Classic studio photograph of an ornate painted wooden Nutcracker soldier figurine standing beneath sparkling Christmas tree lights'),
+            Q('В каком современном российском новогоднем киноальманахе запустили «теорию шести рукопожатий»?', '«Ёлки»', '🎄|📱|🇷🇺', 'Warm night aerial photograph of a glowing decorated central city square Christmas tree surrounded by festive crowds and snowflakes', 'auction')
+          ]},
+          { title: 'Новогодний стол и традиции', questions: [
+            Q('Что обязательно пишут на бумажке, сжигают и бросают в бокал под бой курантов?', 'Новогоднее желание', '📝|🔥|🥂', 'Atmospheric close-up holiday photo of sparkling champagne flute beside a burning sparkler and small folded paper note near golden bokeh lights'),
+            Q('Какой город в России официально считается родиной и вотчиной Деда Мороза?', 'Великий Устюг', '🎅|🏰|🌲', 'Crisp realistic winter photograph of an ornate carved wooden Russian fairy-tale tower estate surrounded by snowy pine trees and soft blue twilight'),
+            Q('Какая красная икра чаще всего украшает классические новогодние бутерброды со сливочным маслом?', 'Лососевая (кеты, горбуши, форели)', '🥪|🔴|🧈', 'Vibrant close-up food photograph of crusty baguette slices spread with butter and topped with glistening red salmon caviar and tiny dill sprig'),
+            Q('Какая страна славится новогодней традицией зажигать бенгальские огни и дарить фигурки поросят/трубочистов на удачу?', 'Германия (и Австрия)', '🐷|🍀|✨', 'Festive realistic photo of a charming traditional European marzipan lucky pig figurine beside four-leaf clovers and glowing sparklers'),
+            Q('Какой цвет у елового «дождика», который обычно символизирует богатство и удачу?', 'Золотой (и серебряный)', '🪙|✨|🎄', 'Macro glittering photograph of golden metallic holiday tinsel and warm fairy lights reflecting off glass baubles')
+          ]}
+        ],
+        final: Q('Как зовут главного волшебника на Новый год в Японии (считается, что он хранит сокровища, а зовут его…)?', 'Сэгацу-сан (или Хотейошо — засчитывается любой вариант)', '⛩️|🎍|🌅', 'Serene realistic photograph of a traditional Japanese wooden Shinto shrine gate covered in morning frost with pine kadomatsu decorations and rising sun')
+      },
+      {
+        id: 4, title: 'Круг 4: Новогодний марафон', sub: 'Драйв и ностальгия',
+        themes: [
+          { title: 'Мемы и интернет', questions: [
+            Q('Как зовут известного шеф-повара, который в меме «Это фиаско / Идиот-сэндвич» прижимает два куска хлеба к щекам?', 'Гордон Рамзи', '🍞|😡|👨‍🍳', 'Realistic bright TV kitchen studio photo showing two thick slices of white bread on a wooden cutting board next to chef knives, comedic mood, no text'),
+            Q('Какая надпись обычно используется на меме с человеком, который постукивает пальцем по виску со словами «Нельзя …, если …»?', '«Нельзя проиграть / опоздать, если...» (Roll Safe)', '🧠|👈|😏', 'Candid pop-culture photograph style of a smiling man in a dark hoodie playfully tapping his temple with his index finger, warm urban night lighting, no text'),
+            Q('Что за белый квадратик с красным крестиком или вопросом раньше часто видели вместо не загрузившейся картинки в браузере?', 'Битая ссылка / ошибка загрузки', '🖼️|❌|🌐', 'Clean minimal studio photo of a vintage silver laptop screen displaying simple geometric blue desktop wallpaper on a cozy wooden table'),
+            Q('Как в интернете называют короткий повторяющийся фрагмент видео без звука, который удобно отправлять в чаты?', 'GIF (гифка)', '🎞️|🔁|💬', 'Playful photograph of a colorful smartphone lying on a desk beside a cup of tea and retro cinema film strip', 'cat'),
+            Q('Какой мемный кот с вечно недовольной мордой («Сердитый кот» / Grumpy Cat) прославился на весь мир и даже снялся в фильме?', 'Соус Тардар (Tardar Sauce)', '😾|❄️|☕', 'Realistic studio portrait photograph of a small fluffy cream-and-brown cat with expressive grumpy frowning face sitting on a soft blanket, no text')
+          ]},
+          { title: 'Школьная программа', questions: [
+            Q('Сколько континентов (материков) на планете Земля в российской школьной программе?', '6 (Евразия, Африка, Сев. и Юж. Америка, Австралия, Антарктида)', '🌍|🧭|🗺️', 'Detailed realistic antique brass and blue physical classroom globe resting on a polished wooden desk near soft window light'),
+            Q('Как называется самая близкая к Солнцу планета?', 'Меркурий', '☀️|🌑|🚀', 'Crisp realistic astronomical photography of a small rocky gray cratered planet illuminated sharply by bright distant sunlight'),
+            Q('Кто автор сказки «Снежная королева»?', 'Ханс Кристиан Андерсен', '👑|❄️|🛷', 'Romantic winter fairy-tale inspired photograph of a delicate sparkling ice palace sculpture glowing pale blue under northern twilight'),
+            Q('Чему равен квадратный корень из 144?', '12', '🔢|🧮|✏️', 'Realistic school desk photo of an open lined math notebook, yellow pencil, and classic wooden abacus'),
+            Q('Какой металл остаётся жидким при обычной комнатной температуре?', 'Ртуть (и галлий при +30°C)', '🧪|💧|🔬', 'Macro clean laboratory photograph of shimmering mirror-like liquid silver metal droplets resting smoothly on dark glass', 'auction')
+          ]},
+          { title: 'Советский быт и кино', questions: [
+            Q('Какую главную фразу на экзамене повторял профессор и студенты в фильме «Операция Ы»: «Профессор, конечно, лопух, но…»', '«…аппаратура при нём!»', '🎧|📻|🎓', 'Vintage 1965 Soviet university lecture hall photograph aesthetic: student wearing big retro headset connected to a hidden tape recorder inside a jacket'),
+            Q('Какой популярный напиток в СССР разливали в треугольные картонные пакеты (пирамидки)?', 'Молоко', '🥛|🔺|🍞', 'Authentic nostalgic 1980s grocery kitchen photo of a classic tetrahedron pyramid paper milk carton standing beside a fresh loaf of rye bread'),
+            Q('В каком фильме Эльдара Рязанова герой Андрей Мягков работает в «статистическом учреждении» под началом строгой Людмилы Прокофьевны?', '«Служебный роман»', '📊|👓|💐', 'Authentic 1977 Soviet office film still aesthetic: wooden desks with mechanical typewriters, thick ledgers, big indoor fern plants, and vintage glasses'),
+            Q('Как назывался прибор с двумя большими круглыми катушками плёнки, на котором слушали музыку в 70–80-е?', 'Бобинный (катушечный) магнитофон', '📼|🎵|🔊', 'Close-up retro photograph of a vintage 1970s Soviet reel-to-reel tape recorder with brushed aluminum front and spinning brown magnetic tape spools'),
+            Q('Из какого фильма цитата «Жить, как говорится, хорошо! — А хорошо жить — ещё лучше!»?', '«Кавказская пленница»', '🏔️|🍇|🥂', 'Authentic sunny 1966 Caucasus mountain film still aesthetic: colorful picnic blanket on green grass with fresh fruit and bright mountain peaks', 'cat')
+          ]},
+          { title: 'Новогодний телемарафон', questions: [
+            Q('Какое блюдо заказал Кевин в «Один дома», и потом пугал доставщика записью гангстерского фильма?', 'Пицца с сыром', '🍕|📺|📞', 'Classic appetizing 1990s food photograph of a hot melted plain cheese pizza inside an open cardboard box on a cozy wooden kitchen table'),
+            Q('Какой вкус бобов «Берти Боттс» из «Гарри Поттера» точно НЕ хочется вытянуть на празднике (хотя там есть всё от тутти-фрутти до…)?', 'Ушная сера / рвота / сопли (любой смешной вариант)', '🍬|🪄|😱', 'Vibrant macro studio photograph of colorful assorted translucent jelly beans overflowing from an ornate vintage candy box on dark wood'),
+            Q('В каком британском фильме с Хью Грантом показано сразу 9 переплетённых историй любви перед Рождеством?', '«Реальная любовь» (Love Actually)', '💌|🇬🇧|❤️', 'Romantic snowy London street scene at night illuminated with dazzling white Christmas lights and iconic red double-decker bus'),
+            Q('Как зовут доброго снеговика или самого почтальона-плотника в красивом мультфильме Netflix «Клаус» (2019)?', 'Джаспер (почтальон) и Клаус (мастер игрушек)', '🪵|✉️|🎁', 'Cozy cinematic snowy Nordic village cabin photograph glowing warmly with stacked wooden handmade toys and a crackling fireplace'),
+            Q('В какой сказке 12 братьев-месяцев сидят вокруг огромного костра в зимнем лесу и дарят девочке подснежники?', '«Двенадцать месяцев»', '🔥|🌷|❄️', 'Enchanting winter forest photography of a warm crackling campfire in deep snow surrounded by tall quiet spruce trees under starry sky', 'auction')
+          ]},
+          { title: 'Новогодний стол и традиции', questions: [
+            Q('Какое сладкое лакомство из яичного белка и сахара в Европе и Америке кладут в кружки с какао?', 'Маршмеллоу (зефир)', '☕|☁️|🎄', 'Cozy close-up holiday drink photo of a ceramic mug filled with rich hot chocolate topped with fluffy white mini marshmallows and cocoa dusting'),
+            Q('Как называют французский новогодний десерт-рулет, похожий на деревянный чурбачок?', 'Рождественское полено (Бюш де Ноэль)', '🍰|🪵|❄️', 'Elegant French patisserie photograph of a chocolate Buche de Noel yule log cake textured like tree bark dusted with powdered sugar snow'),
+            Q('Какую крупу или овощ в России традиционно НЕ кладут в «Оливье», но без неё не обходится «Винегрет»?', 'Свёкла (и фасоль)', '🥗|🟣|🫒', 'Fresh colorful overhead food photography of Russian vinaigrette salad showing diced beets, carrots, pickles, and green peas in a ceramic bowl'),
+            Q('Как называют популярный в США напиток из яиц, молока, сахара и специй (его часто пьют на Рождество)?', 'Эгг-ног (яичный пунш)', '🥛|🥚|✨', 'Warm realistic winter beverage photo of creamy spiced eggnog in a crystal cup dusted with grated nutmeg next to cinnamon sticks'),
+            Q('В какой стране есть традиция 31 декабря выходить на главную площадь с чемоданом и оббегать квартал — чтобы в новом году было много путешествий?', 'Колумбия (и ряд стран Латинской Америки)', '🧳|✈️|🎆', 'Vibrant colorful evening street photograph of a historic Latin American plaza lit with holiday garlands and cheerful confetti')
+          ]}
+        ],
+        final: Q('Какой овощ в древности в Европе часто использовали для первых фонариков на зимние праздники до того, как популярность завоевала тыква?', 'Репа (или брюква)', '🥕|🕯️|❄️', 'Rustic atmospheric autumn-winter still life photograph of a carved glowing root turnip lantern resting on a weathered wooden fence in frost')
+      },
+      {
+        id: 5, title: 'Круг 5: Гранд-финал', sub: 'Самые яркие вопросы',
+        themes: [
+          { title: 'Мемы и интернет', questions: [
+            Q('Как называют «ошибку страницы», которая означает, что адрес не найден?', 'Ошибка 404 (Not Found)', '🔍|📄|🌐', 'Minimalist humorous photograph of a glowing tablet showing an empty calm blue ocean horizon with a tiny paper boat on a desk'),
+            Q('Какой цвет у знаменитого «спорного платья» 2015 года, которое одни видели бело-золотым, а другие сине-чёрным?', 'Сине-чёрное (подтверждено производителем)', '👗|🔵|🟡', 'Crisp studio fashion photograph of a striped sleeveless dress displayed under bright cool versus warm split lighting'),
+            Q('Кто в популярном меме со спокойной улыбкой пьёт чай или сидит за ноутбуком, скрывая внутреннюю боль («Гарольд, скрывающий боль»)?', 'Андраш Арато (Венгрия)', '👴|☕|💻', 'Stock photo style realistic portrait of a friendly older white-bearded man smiling politely while holding a white ceramic coffee mug in a bright office'),
+            Q('Какое слово в интернет-сленге используют для описания ситуации, когда стало очень неловко за чьи-то действия?', 'Кринж (испанский стыд)', '😬|🙈|📱', 'Humorous realistic candid photo of a young person covering half their face politely with a coffee cup while smiling awkwardly', 'cat'),
+            Q('Что нажимают миллионы людей, когда хотят «отменить последнее действие» на клавиатуре Windows?', 'Ctrl + Z', '⌨️|↩️|💻', 'Macro crisp photography of a sleek backlit mechanical keyboard focusing sharply on Ctrl and Z keys glowing in soft gold light')
+          ]},
+          { title: 'Школьная программа', questions: [
+            Q('Сколько букв в современном русском алфавите?', '33', '🔤|📖|✏️', 'Bright warm educational photograph of colorful wooden Cyrillic alphabet blocks scattered neatly across a school desk'),
+            Q('Как называется самая высокая горная вершина Земли?', 'Эверест (Джомолунгма)', '🏔️|☁️|🧗', 'Majestic realistic sunrise photography of snow-capped Mount Everest towering above drifting pink morning clouds'),
+            Q('Кто написал знаменитое стихотворение «Бородино»?', 'Михаил Юрьевич Лермонтов', '📜|⚔️|🐴', 'Dramatic realistic 19th-century historical painting aesthetic showing misty dawn rolling over a wide green battlefield field'),
+            Q('Сколько минут в 3 с половиной часах?', '210 минут', '⏰|🕒|🧮', 'Sharp close-up studio photo of a classic vintage brass analog clock resting beside a notepad and pen'),
+            Q('Какая кровь считается самой универсальной для переливания (первая отрицательная)?', 'O(I) Rh− (первая отрицательная)', '🩸|🏥|🔬', 'Clean realistic scientific photo of glass test tubes inside a modern medical laboratory with soft blue lighting', 'auction')
+          ]},
+          { title: 'Советский быт и кино', questions: [
+            Q('Из какого фильма Гайдая крылатое выражение «Танцуют все!»?', '«Иван Васильевич меняет профессию»', '💃|👑|🎉', 'Joyful 1973 Soviet banquet hall still aesthetic: ornate wooden table with fruit, crystal glasses, warm golden chandeliers, and festive dancing mood'),
+            Q('Как назывались популярные советские вафли в квадратных пачках, которые часто ели с чаем или варёной сгущёнкой?', '«Артек» (или «Лимонные» / «Шоколадные»)', '🧇|☕|🫖', 'Nostalgic cozy Soviet kitchen still life photo of stacked crisp wafer cookies beside a glass tea cup in a silver metal podstakannik holder'),
+            Q('Кто в фильме «Джентльмены удачи» выучил слово «редиска» в значении «нехороший человек»?', 'Доцент (Евгений Леонов)', '🧣|🛷|🏛️', 'Authentic 1971 Soviet winter film still aesthetic of men in thick winter wool hats laughing inside a cozy snow-covered cottage courtyard'),
+            Q('Какой школьный предмет в СССР часто сдавали в конце мая и называли «царицей наук»?', 'Математика', '📐|📘|🏫', 'Authentic 1980s Soviet classroom desk photo with blue textbook, fountain pen, wooden ruler, and chalk-covered blackboard'),
+            Q('Какая популярная советская конфета в ярком фантике с медведями на картине Шишкина стоит в каждом новогоднем подарке?', '«Мишка косолапый»', '🐻|🍬|🌲', 'Classic nostalgic close-up photo of shiny foil-wrapped chocolate pralines scattered beside pine cones and glowing holiday lights', 'cat')
+          ]},
+          { title: 'Новогодний телемарафон', questions: [
+            Q('Кто сыграл роль старого соседа Марли (или просто помог Кевину, когда в «Один дома» за ним гнались грабители)?', 'Старик Марли (или во второй части — Птичница в парке)', '🕊️|❄️|🎄', 'Heartwarming snowy evening photograph of a gentle glowing park bench illuminated by antique streetlamps with pigeons resting nearby'),
+            Q('Какое заклинание в «Гарри Поттере» зажигает яркий огонёк на кончике волшебной палочки?', 'Люмос (Lumos)', '🪄|✨|🌙', 'Magical cinematic close-up photograph of a carved wooden wand tip glowing with a bright soft white star-like spark in a dark library'),
+            Q('В каком фильме Тим Аллен случайно занимает место самого Санта-Клауса после того, как тот падает с крыши?', '«Санта-Клаус» (The Santa Clause)', '🎅|🛷|🏠', 'Cinematic suburban rooftop photograph covered in fresh winter snow at midnight under glowing stars and warm sleigh lantern light'),
+            Q('Какой новогодний фильм СССР по мотивам повести Аркадия Гайдара рассказывает о приключениях мальчиков в тайге?', '«Чук и Гек»', '🌲|🚂|❄️', 'Atmospheric classic 1953 winter taiga railway station photograph with warm wooden cabin and steam locomotive in snowy dusk'),
+            Q('Какой цвет у легендарного шарфа (и факультета Гриффиндор) Гарри Поттера?', 'Алый и золотой (красный и жёлтый)', '🧣|🦁|❄️', 'Cozy crisp close-up winter photograph of a thick knit burgundy and gold striped wool scarf resting on a snowy wooden bench', 'auction')
+          ]},
+          { title: 'Новогодний стол и традиции', questions: [
+            Q('В какой стране популярна традиция сжигать под Новый год куклу или чучело «старого года»?', 'Эквадор (и ряд стран Латинской Америки)', '🔥|🎆|🎭', 'Vibrant evening street celebration photograph with warm sparkling golden fireworks lighting up a historic mountain town sky'),
+            Q('Какой традиционный напиток на Новый год в России почти всегда открывают с громким хлопком?', 'Шампанское (игристое вино)', '🍾|🥂|✨', 'Celebratory realistic close-up photograph of golden champagne bubbles rising inside tall crystal flutes against glittering midnight fireworks'),
+            Q('Как зовут знаменитую ёлочную игрушку-макушку, которую в СССР часто ставили на самый верх ёлки?', 'Красная звезда (пятиконечная)', '⭐|🎄|🔴', 'Macro nostalgic photograph of a glowing ruby-red glass five-pointed star topper mounted at the top of a decorated spruce tree'),
+            Q('Какой острый корень часто подают к новогоднему холодцу?', 'Хрен (и горчица)', '🍲|🥄|🌿', 'Authentic realistic Russian holiday table photograph of clear savory aspic jelly dish beside small ceramic bowls of horseradish and yellow mustard'),
+            Q('Что обязательно ставили в центре праздничного стола при нехватке времени, если дома были только багет, масло и рыба?', 'Бутерброды (со шпротами или икрой)', '🥪|🐟|🍋', 'Classic festive platter photograph of toasted rye bread canapes topped with golden smoked sprats, thin lemon slices, and fresh parsley')
+          ]}
+        ],
+        final: Q('Как переводится японское новогоднее поздравление «Акэмаситэ омэдэто гозаймасу»?', '«С наступившим!» / «Поздравляю с открытием нового года!»', '🌅|🎋|✨', 'Peaceful realistic photograph of golden sunrise illuminating snowy Mount Fuji reflected in a calm mirror lake framed by pine branches')
+      }
+    ];
+
+    /* ========================================================================
+       4. SOUND EFFECTS (WEB AUDIO API — SAFE WRAPPER)
+       ======================================================================== */
+    const SoundFX = {
+      ctx: null,
+      ensure() {
+        if (!state.soundOn) return null;
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            this.ctx = new AC();
+          }
+          if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          return this.ctx;
+        } catch (e) { return null; }
+      },
+      tone(freq, dur, type = 'sine', vol = 0.14, delay = 0) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        try {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+          gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + delay);
+          osc.stop(ctx.currentTime + delay + dur);
+        } catch (e) {}
+      },
+      open() { this.tone(523.25, 0.14, 'triangle', 0.12, 0); this.tone(659.25, 0.16, 'triangle', 0.12, 0.06); },
+      buzz() { this.tone(880, 0.16, 'triangle', 0.22, 0); this.tone(1174.66, 0.26, 'triangle', 0.2, 0.08); },
+      correct() { this.tone(523.25, 0.14, 'sine', 0.16, 0); this.tone(659.25, 0.14, 'sine', 0.16, 0.1); this.tone(783.99, 0.24, 'sine', 0.18, 0.2); },
+      wrong() { this.tone(220, 0.22, 'sawtooth', 0.12, 0); this.tone(174.6, 0.3, 'sawtooth', 0.12, 0.12); },
+      special() { this.tone(440, 0.1, 'triangle', 0.14, 0); this.tone(554.37, 0.1, 'triangle', 0.14, 0.09); this.tone(659.25, 0.18, 'triangle', 0.16, 0.18); },
+      reveal() { this.tone(587.33, 0.12, 'sine', 0.12, 0); this.tone(880, 0.2, 'sine', 0.12, 0.09); },
+      fanfare() { [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.tone(n, 0.26, 'triangle', 0.16, i * 0.12)); }
+    };
+
+    /* ========================================================================
+       5. STATE & PERSISTENCE
+       ======================================================================== */
+    const AVATARS = ['🎅', '🤶', '🦌', '⛄', '🐧', '🦊', '🐻', '🦉', '🎄', '🎁', '⭐', '🧝'];
+    const DEFAULT_NAMES_SOLO = ['Анна', 'Дмитрий', 'Елена', 'Игорь', 'Мария', 'Алексей'];
+    const DEFAULT_NAMES_TEAM = ['Мандарины', 'Оливье', 'Хлопушки'];
+    const TITLES_BY_RANK = [
+      '👑 Главный Знаток Нового Года',
+      '⭐ Повелитель Бенгальских Огней',
+      '🎄 Хранитель Оливье',
+      '🍊 Магистр Мандаринов',
+      '❄️ Душа Праздничного Стола',
+      '🎁 Счастливчик Года'
+    ];
+
+    const state = {
+      screen: 'setup',
+      mode: 'solo',
+      count: 6,
+      penaltyEnabled: false,
+      roundIdx: 0,
+      completedRounds: [],
+      players: [],
+      played: {},
+      snowOn: true,
+      soundOn: true,
+      finalBets: {},
+      finalSecretBets: {},
+      finalAnswers: {},
+      finalSecretsRevealed: false,
+      finalResults: {}
+    };
+
+    let activeQ = null; // { tIdx, qIdx, value, answered, winnerIdx, buzzedIdx, wrongSet, specialOwner, specialBet }
+
+    function createDefaultPlayers(mode, count) {
+      const names = mode === 'team' ? DEFAULT_NAMES_TEAM : DEFAULT_NAMES_SOLO;
+      return Array.from({ length: count }, (_, i) => ({
+        name: names[i] || `Игрок ${i + 1}`,
+        avatar: AVATARS[i % AVATARS.length],
+        score: 0
+      }));
+    }
+
+    function saveState() {
+      const copy = {
+        mode: state.mode,
+        count: state.count,
+        penaltyEnabled: state.penaltyEnabled,
+        roundIdx: state.roundIdx,
+        completedRounds: state.completedRounds,
+        players: state.players,
+        played: state.played,
+        snowOn: state.snowOn,
+        soundOn: state.soundOn
+      };
+      lsSet('ny_svoyak_state_v2', JSON.stringify(copy));
+    }
+
+    function loadState() {
+      try {
+        const raw = lsGet('ny_svoyak_state_v2');
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.players) && parsed.players.length >= 2) {
+          state.mode = parsed.mode === 'team' ? 'team' : 'solo';
+          state.count = parsed.players.length;
+          state.penaltyEnabled = !!parsed.penaltyEnabled;
+          state.roundIdx = Math.min(Math.max(0, Number(parsed.roundIdx) || 0), ROUNDS.length - 1);
+          state.completedRounds = Array.isArray(parsed.completedRounds) ? parsed.completedRounds : [];
+          state.players = parsed.players.map((p, i) => ({
+            name: String(p.name || `Игрок ${i + 1}`),
+            avatar: String(p.avatar || AVATARS[i % AVATARS.length]),
+            score: Number(p.score) || 0
+          }));
+          state.played = parsed.played && typeof parsed.played === 'object' ? parsed.played : {};
+          state.snowOn = parsed.snowOn !== false;
+          state.soundOn = parsed.soundOn !== false;
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function getRound() {
+      return ROUNDS[state.roundIdx] || ROUNDS[0];
+    }
+
+    /* ========================================================================
+       6. INDEXEDDB CACHE FOR AI IMAGES + SMART REALISTIC GENERATION
+       ======================================================================== */
+    const ImgCache = {
+      dbPromise: null,
+      open() {
+        if (this.dbPromise) return this.dbPromise;
+        this.dbPromise = new Promise((resolve) => {
+          try {
+            if (!window.indexedDB) return resolve(null);
+            const req = indexedDB.open('ny_svoyak_imgs_v2', 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains('imgs')) db.createObjectStore('imgs');
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (e) { resolve(null); }
+        });
+        return this.dbPromise;
+      },
+      async get(key) {
+        const db = await this.open();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction('imgs', 'readonly');
+            const req = tx.objectStore('imgs').get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch (e) { resolve(null); }
+        });
+      },
+      async set(key, val) {
+        const db = await this.open();
+        if (!db) return;
+        try {
+          const tx = db.transaction('imgs', 'readwrite');
+          tx.objectStore('imgs').put(val, key);
+        } catch (e) {}
+      },
+      async count() {
+        const db = await this.open();
+        if (!db) return 0;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction('imgs', 'readonly');
+            const req = tx.objectStore('imgs').count();
+            req.onsuccess = () => resolve(req.result || 0);
+            req.onerror = () => resolve(0);
+          } catch (e) { resolve(0); }
+        });
+      },
+      async clear() {
+        const db = await this.open();
+        if (!db) return;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction('imgs', 'readwrite');
+            tx.objectStore('imgs').clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (e) { resolve(); }
+        });
+      }
+    };
+
+    async function updateCacheBadge() {
+      const c = await ImgCache.count();
+      const el = document.getElementById('ai-cache-badge');
+      if (el) el.textContent = `Кэш: ${c} картинок`;
+    }
+
+    async function clearImageCache() {
+      await ImgCache.clear();
+      await updateCacheBadge();
+    }
+
+    let apiTab = 'openrouter';
+    function openApiModal() {
+      document.getElementById('inp-or-key').value = lsGet('svoyak_or_key', '');
+      document.getElementById('inp-or-model').value = lsGet('svoyak_or_model', 'google/gemini-2.5-flash-image');
+      document.getElementById('inp-or-custom').value = lsGet('svoyak_or_custom', '');
+      document.getElementById('inp-gem-key').value = lsGet('svoyak_gem_key', '');
+      document.getElementById('inp-ds-key').value = lsGet('svoyak_ds_key', '');
+      setApiTab(lsGet('svoyak_api_tab', 'openrouter'));
+      document.getElementById('modal-api-key').classList.add('open');
+    }
+    function closeApiModal() {
+      document.getElementById('modal-api-key').classList.remove('open');
+    }
+    function setApiTab(tab) {
+      apiTab = tab;
+      ['openrouter', 'gemini', 'deepseek'].forEach((t) => {
+        document.getElementById(`tab-${t}`)?.classList.toggle('active', t === tab);
+        const panel = document.getElementById(`api-panel-${t}`);
+        if (panel) panel.style.display = t === tab ? 'flex' : 'none';
+      });
+    }
+    function saveApiSettings() {
+      lsSet('svoyak_api_tab', apiTab);
+      lsSet('svoyak_or_key', document.getElementById('inp-or-key').value.trim());
+      lsSet('svoyak_or_model', document.getElementById('inp-or-model').value);
+      lsSet('svoyak_or_custom', document.getElementById('inp-or-custom').value.trim());
+      lsSet('svoyak_gem_key', document.getElementById('inp-gem-key').value.trim());
+      lsSet('svoyak_ds_key', document.getElementById('inp-ds-key').value.trim());
+      closeApiModal();
+    }
+
+    function buildSmartPrompt(item, themeIdx) {
+      const base = item.prompt || item.q;
+      const styles = [
+        'Faithful visual recreation of the real recognizable internet meme style (photo, comic, or viral video frame), NO text, NO captions, NO watermarks, NO spoilers.',
+        'Crisp realistic documentary or educational photography, natural lighting, NO text, NO labels.',
+        'Authentic 1970s-1980s Soviet retro film or analog photo aesthetic, subtle grain, warm natural tones, NO text.',
+        'Authentic cinematic 35mm movie still matching the film atmosphere, dramatic lighting, NO text, NO title overlays.',
+        'Vibrant realistic food, travel, or holiday event photography, rich natural textures, NO text.'
+      ];
+      return `${base}. Style: ${styles[themeIdx % styles.length]}`;
+    }
+
+    async function callAIForImage(promptText) {
+      const tab = lsGet('svoyak_api_tab', 'openrouter');
+      const orKey = lsGet('svoyak_or_key', '').trim();
+      const gemKey = lsGet('svoyak_gem_key', '').trim();
+      const dsKey = lsGet('svoyak_ds_key', '').trim();
+
+      // Auto-detect OpenRouter key regardless of tab
+      const activeKey = (tab === 'openrouter' ? orKey : tab === 'gemini' ? gemKey : dsKey) || orKey || gemKey || dsKey;
+      if (!activeKey) throw new Error('Добавьте API-ключ в настройках (кнопка «🔑 API-ключ»).');
+
+      if (activeKey.startsWith('sk-or-') || (tab === 'openrouter' && orKey)) {
+        const custom = lsGet('svoyak_or_custom', '').trim();
+        const model = custom || lsGet('svoyak_or_model', 'google/gemini-2.5-flash-image');
+        const isSvgModel = model.includes('deepseek') || model === 'openrouter/free';
+
+        const payload = isSvgModel
+          ? {
+              model,
+              messages: [{ role: 'user', content: `Return ONLY valid raw <svg viewBox="0 0 400 300">...</svg> illustration (no markdown, no explanation) depicting: ${promptText}` }]
+            }
+          : {
+              model,
+              modalities: ['image', 'text'],
+              messages: [{ role: 'user', content: promptText }]
+            };
+
+        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${activeKey}` },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`OpenRouter ошибка ${res.status}`);
+        const data = await res.json();
+        const msg = data?.choices?.[0]?.message || {};
+
+        if (Array.isArray(msg.images) && msg.images[0]) {
+          const url = msg.images[0]?.image_url?.url || msg.images[0]?.url;
+          if (url) return { type: 'img', data: url };
+        }
+        const content = msg.content;
+        if (Array.isArray(content)) {
+          for (const part of content) {
+            if (part.type === 'image_url' && part.image_url?.url) return { type: 'img', data: part.image_url.url };
+            if (part.inlineData?.data) return { type: 'img', data: `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}` };
+          }
+        }
+        if (typeof content === 'string') {
+          const svgMatch = content.match(/<svg[\s\S]*?<\/svg>/i);
+          if (svgMatch) return { type: 'svg', data: svgMatch[0] };
+          const dataMatch = content.match(/data:image\/[a-zA-Z]+;base64,[A-Za-z0-9+/=]+/);
+          if (dataMatch) return { type: 'img', data: dataMatch[0] };
+          const mdImg = content.match(/!\[[^\]]*\]\((https?:\/\/[^)]+)\)/);
+          if (mdImg) return { type: 'img', data: mdImg[1] };
+        }
+        throw new Error('Модель не вернула картинку. Попробуйте другую модель в OpenRouter.');
+      }
+
+      if (tab === 'deepseek' && dsKey) {
+        const res = await fetch('https://api.deepseek.com/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${dsKey}` },
+          body: JSON.stringify({
+            model: 'deepseek-chat',
+            messages: [{ role: 'user', content: `Return ONLY valid raw <svg viewBox="0 0 400 300">...</svg> colorful illustration (no markdown): ${promptText}` }]
+          })
+        });
+        if (!res.ok) throw new Error(`DeepSeek ошибка ${res.status}`);
+        const data = await res.json();
+        const text = data?.choices?.[0]?.message?.content || '';
+        const svgMatch = text.match(/<svg[\s\S]*?<\/svg>/i);
+        if (svgMatch) return { type: 'svg', data: svgMatch[0] };
+        throw new Error('DeepSeek не вернул SVG-код.');
+      }
+
+      // Direct Gemini (Nano Banana)
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(activeKey)}`;
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+        })
+      });
+      if (!res.ok) throw new Error(`Gemini ошибка ${res.status}`);
+      const data = await res.json();
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const imgPart = parts.find((p) => p.inlineData?.data);
+      if (imgPart) {
+        return { type: 'img', data: `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}` };
+      }
+      throw new Error('Gemini не вернул изображение.');
+    }
+
+    function renderVisualInto(container, payload, fallbackSvg) {
+      if (payload && payload.type === 'img') {
+        container.innerHTML = `<img src="${payload.data}" alt="Иллюстрация к вопросу">`;
+      } else if (payload && payload.type === 'svg') {
+        container.innerHTML = payload.data;
+      } else {
+        container.innerHTML = fallbackSvg;
+      }
+    }
+
+    async function loadQuestionVisual(cacheKey, item, themeIdx, container, btnGen, btnRegen, btn2d, statusEl) {
+      const svg = buildIllustrationSVG(item.scene, themeIdx, cacheKey, '');
+      renderVisualInto(container, null, svg);
+      statusEl.textContent = '';
+      btnGen.style.display = 'inline-flex';
+      btnRegen.style.display = 'none';
+      btn2d.style.display = 'none';
+
+      const cached = await ImgCache.get(cacheKey);
+      if (cached) {
+        renderVisualInto(container, cached, svg);
+        btnGen.style.display = 'none';
+        btnRegen.style.display = 'inline-flex';
+        btn2d.style.display = 'inline-flex';
+        statusEl.textContent = '✓ Загружено из кэша';
+      }
+    }
+
+    async function generateImageCommon(cacheKey, item, themeIdx, container, btnGen, btnRegen, btn2d, statusEl) {
+      statusEl.textContent = '⏳ Генерируем реалистичную картинку...';
+      btnGen.disabled = true;
+      btnRegen.disabled = true;
+      try {
+        const prompt = buildSmartPrompt(item, themeIdx);
+        const result = await callAIForImage(prompt);
+        await ImgCache.set(cacheKey, result);
+        await updateCacheBadge();
+        renderVisualInto(container, result, buildIllustrationSVG(item.scene, themeIdx, cacheKey, ''));
+        btnGen.style.display = 'none';
+        btnRegen.style.display = 'inline-flex';
+        btn2d.style.display = 'inline-flex';
+        statusEl.textContent = '✓ Готово и сохранено в кэш!';
+      } catch (err) {
+        statusEl.textContent = `⚠️ ${err.message}`;
+        if (String(err.message).includes('API-ключ')) openApiModal();
+      } finally {
+        btnGen.disabled = false;
+        btnRegen.disabled = false;
+      }
+    }
+
+    function generateImageForActiveQ() {
+      if (!activeQ) return;
+      const rd = getRound();
+      const item = rd.themes[activeQ.tIdx].questions[activeQ.qIdx];
+      const key = `r${rd.id}_t${activeQ.tIdx}_q${activeQ.qIdx}`;
+      generateImageCommon(
+        key, item, activeQ.tIdx,
+        document.getElementById('q-visual'),
+        document.getElementById('btn-gen-q'),
+        document.getElementById('btn-regen-q'),
+        document.getElementById('btn-2d-q'),
+        document.getElementById('q-visual-status')
+      );
+    }
+
+    function show2DForActiveQ() {
+      if (!activeQ) return;
+      const rd = getRound();
+      const item = rd.themes[activeQ.tIdx].questions[activeQ.qIdx];
+      const key = `r${rd.id}_t${activeQ.tIdx}_q${activeQ.qIdx}`;
+      document.getElementById('q-visual').innerHTML = buildIllustrationSVG(item.scene, activeQ.tIdx, key, '');
+      document.getElementById('btn-gen-q').style.display = 'inline-flex';
+      document.getElementById('btn-regen-q').style.display = 'none';
+      document.getElementById('btn-2d-q').style.display = 'none';
+      document.getElementById('q-visual-status').textContent = 'Показана 2D-иллюстрация';
+    }
+
+    function generateImageForFinal() {
+      const rd = getRound();
+      const key = `r${rd.id}_final`;
+      generateImageCommon(
+        key, rd.final, 4,
+        document.getElementById('final-visual'),
+        document.getElementById('btn-gen-final'),
+        document.getElementById('btn-regen-final'),
+        document.getElementById('btn-2d-final'),
+        document.getElementById('final-visual-status')
+      );
+    }
+
+    function show2DForFinal() {
+      const rd = getRound();
+      document.getElementById('final-visual').innerHTML = buildIllustrationSVG(rd.final.scene, 4, `r${rd.id}_final`, '');
+      document.getElementById('btn-gen-final').style.display = 'inline-flex';
+      document.getElementById('btn-regen-final').style.display = 'none';
+      document.getElementById('btn-2d-final').style.display = 'none';
+      document.getElementById('final-visual-status').textContent = 'Показана 2D-иллюстрация';
+    }
+
+    /* ========================================================================
+       7. START SCREEN UI & CONTROLS
+       ======================================================================== */
+    function renderStartUI() {
+      document.getElementById('btn-mode-solo').classList.toggle('active', state.mode === 'solo');
+      document.getElementById('btn-mode-team').classList.toggle('active', state.mode === 'team');
+      document.getElementById('btn-pen-off').classList.toggle('active', !state.penaltyEnabled);
+      document.getElementById('btn-pen-on').classList.toggle('active', state.penaltyEnabled);
+
+      const penText = state.penaltyEnabled
+        ? 'Штрафы: за неверный ответ списывается 50% стоимости вопроса.'
+        : 'Штрафы: за неверный ответ списывается 0 баллов (мягкий режим).';
+      document.getElementById('start-penalty-rule').innerHTML = `<strong>${penText.split(':')[0]}:</strong>${penText.split(':')[1]}`;
+      document.getElementById('modal-rules-penalty').innerHTML = `5. <strong>${penText.split(':')[0]}:</strong>${penText.split(':')[1]}`;
+
+      // Count buttons
+      const counts = state.mode === 'team' ? [2, 3] : [2, 3, 4, 5, 6];
+      document.getElementById('count-buttons').innerHTML = counts
+        .map((n) => `<button class="toggle-btn ${state.count === n ? 'active' : ''}" onclick="setParticipantCount(${n})">${n}</button>`)
+        .join('');
+
+      // Players list
+      document.getElementById('players-setup-list').innerHTML = state.players
+        .map((p, i) => `
+          <div class="player-setup-item">
+            <button class="avatar-btn" onclick="cycleAvatar(${i})" title="Сменить аватар">${p.avatar}</button>
+            <input type="text" value="${escapeHtml(p.name)}" maxlength="20" oninput="updatePlayerName(${i}, this.value)">
+          </div>
+        `).join('');
+
+      // Rounds selector
+      document.getElementById('rounds-grid').innerHTML = ROUNDS.map((r, idx) => {
+        const done = state.completedRounds.includes(r.id);
+        return `
+          <button class="round-card ${state.roundIdx === idx ? 'active' : ''}" onclick="selectRound(${idx})">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+              <span class="round-card-title">${escapeHtml(r.title)}</span>
+              ${done ? '<span class="badge badge-emerald" style="font-size:0.7rem;padding:2px 6px;">✓</span>' : ''}
+            </div>
+            <span class="round-card-sub">${escapeHtml(r.sub)}</span>
+          </button>
+        `;
+      }).join('');
+
+      updateCacheBadge();
+      BuzzerNet.updateBadges();
+    }
+
+    function setMode(mode) {
+      if (state.mode === mode) return;
+      state.mode = mode;
+      state.count = mode === 'team' ? 2 : 6;
+      state.players = createDefaultPlayers(mode, state.count);
+      saveState();
+      renderStartUI();
+    }
+
+    function setParticipantCount(n) {
+      state.count = n;
+      const next = createDefaultPlayers(state.mode, n);
+      for (let i = 0; i < Math.min(state.players.length, n); i++) {
+        next[i] = { ...state.players[i] };
+      }
+      state.players = next;
+      saveState();
+      renderStartUI();
+    }
+
+    function setPenalty(enabled) {
+      state.penaltyEnabled = !!enabled;
+      saveState();
+      renderStartUI();
+    }
+
+    function selectRound(idx) {
+      state.roundIdx = idx;
+      saveState();
+      renderStartUI();
+    }
+
+    function cycleAvatar(idx) {
+      const cur = AVATARS.indexOf(state.players[idx].avatar);
+      state.players[idx].avatar = AVATARS[(cur + 1) % AVATARS.length];
+      saveState();
+      renderStartUI();
+    }
+
+    function updatePlayerName(idx, val) {
+      state.players[idx].name = val.trim() || `Игрок ${idx + 1}`;
+      saveState();
+    }
+
+    function showScreen(name) {
+      if (name !== 'phone') state.screen = name;
+      ['start', 'board', 'final', 'winner', 'phone'].forEach((s) => {
+        document.getElementById(`screen-${s}`)?.classList.toggle('active', s === name);
+      });
+      if (name !== 'winner') stopConfetti();
+      if (name !== 'phone') {
+        saveState();
+        BuzzerNet.broadcast();
+      }
+    }
+
+    function startGame() {
+      state.players.forEach((p) => { p.score = 0; });
+      state.played = {};
+      state.finalBets = {};
+      state.finalSecretBets = {};
+      state.finalAnswers = {};
+      state.finalSecretsRevealed = false;
+      state.finalResults = {};
+      SoundFX.open();
+      showScreen('board');
+      renderBoard();
+    }
+
+    /* ========================================================================
+       8. GAME BOARD & QUESTION MODAL
+       ======================================================================== */
+    function renderBoard() {
+      const rd = getRound();
+      document.getElementById('board-round-badge').textContent = `Круг ${rd.id}`;
+      document.getElementById('board-pen-badge').textContent = state.penaltyEnabled ? 'Штраф −50%' : 'Без штрафов';
+
+      const grid = document.getElementById('board-grid');
+      let html = '';
+      rd.themes.forEach((theme, tIdx) => {
+        html += `<div class="board-theme-cell">${escapeHtml(theme.title)}</div>`;
+        theme.questions.forEach((q, qIdx) => {
+          const val = (qIdx + 1) * 100;
+          const key = `r${rd.id}_t${tIdx}_q${qIdx}`;
+          const played = !!state.played[key];
+          html += `<button class="board-cell ${played ? 'played' : ''}" ${played ? 'disabled' : ''} onclick="openQuestion(${tIdx}, ${qIdx})">${played ? '✓' : val}</button>`;
+        });
+      });
+      grid.innerHTML = html;
+      renderScoreboard();
+    }
+
+    function renderScoreboard() {
+      const maxScore = Math.max(...state.players.map((p) => p.score));
+      const connSet = new Set(BuzzerNet.getConnectedIndices());
+      document.getElementById('scoreboard').innerHTML = state.players.map((p, i) => {
+        const isLeader = maxScore > 0 && p.score === maxScore;
+        const online = connSet.has(i);
+        return `
+          <div class="score-card ${isLeader ? 'leader' : ''}">
+            <div class="score-info">
+              <span class="score-avatar">${p.avatar}</span>
+              <div class="score-meta">
+                <div class="score-name">${escapeHtml(p.name)}<span class="conn-dot ${online ? 'online' : ''}" title="${online ? 'Телефон подключён' : 'Не подключён'}"></span></div>
+                <div class="score-val ${p.score < 0 ? 'neg' : ''}">${p.score}</div>
+              </div>
+            </div>
+            <div class="score-btns">
+              <button onclick="manualScore(${i}, 100)" title="+100">+</button>
+              <button onclick="manualScore(${i}, -100)" title="-100">−</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function manualScore(idx, delta) {
+      state.players[idx].score += delta;
+      renderScoreboard();
+      saveState();
+      BuzzerNet.broadcast();
+    }
+
+    function openQuestion(tIdx, qIdx) {
+      const rd = getRound();
+      const theme = rd.themes[tIdx];
+      const item = theme.questions[qIdx];
+      const val = (qIdx + 1) * 100;
+      const cacheKey = `r${rd.id}_t${tIdx}_q${qIdx}`;
+
+      state.played[cacheKey] = true;
+      activeQ = {
+        tIdx, qIdx, value: val, answered: false, winnerIdx: null,
+        buzzedIdx: null, wrongSet: new Set(), special: item.special || null
+      };
+
+      document.getElementById('q-theme-badge').textContent = theme.title;
+      document.getElementById('q-val-badge').textContent = `${val} очков`;
+      document.getElementById('q-text').textContent = item.q;
+      document.getElementById('q-answer-box').textContent = `Ответ: ${item.a}`;
+      document.getElementById('q-answer-box').classList.remove('visible');
+      document.getElementById('btn-reveal-answer').style.display = 'inline-flex';
+
+      const specBar = document.getElementById('q-special-bar');
+      if (item.special === 'cat') {
+        SoundFX.special();
+        specBar.innerHTML = '<span>🐈 <strong>Кот в мешке!</strong> Передайте вопрос другому участнику.</span>';
+        specBar.classList.add('active');
+      } else if (item.special === 'auction') {
+        SoundFX.special();
+        specBar.innerHTML = `<span>🔨 <strong>Новогодний аукцион!</strong> Ставка:</span>
+          <input type="number" id="auction-val-input" value="${val}" min="100" step="50" style="width:96px;padding:4px 8px;" onchange="setAuctionValue(this.value)">`;
+        specBar.classList.add('active');
+      } else {
+        SoundFX.open();
+        specBar.classList.remove('active');
+      }
+
+      loadQuestionVisual(
+        cacheKey, item, tIdx,
+        document.getElementById('q-visual'),
+        document.getElementById('btn-gen-q'),
+        document.getElementById('btn-regen-q'),
+        document.getElementById('btn-2d-q'),
+        document.getElementById('q-visual-status')
+      );
+
+      renderQBanner();
+      renderQPlayers();
+      document.getElementById('modal-question').classList.add('open');
+      renderBoard();
+      BuzzerNet.broadcast();
+    }
+
+    function setAuctionValue(v) {
+      if (!activeQ) return;
+      const n = Math.max(50, parseInt(v, 10) || activeQ.value);
+      activeQ.value = n;
+      document.getElementById('q-val-badge').textContent = `${n} очков`;
+      renderQPlayers();
+      BuzzerNet.broadcast();
+    }
+
+    function renderQBanner() {
+      const b = document.getElementById('q-buzzer-banner');
+      if (activeQ && typeof activeQ.buzzedIdx === 'number' && !activeQ.answered) {
+        const p = state.players[activeQ.buzzedIdx];
+        document.getElementById('q-buzzer-text').textContent = `🔔 Отвечает: ${p.avatar} ${p.name}!`;
+        b.classList.add('active');
+      } else {
+        b.classList.remove('active');
+      }
+    }
+
+    function resetBuzzerPress() {
+      if (!activeQ || activeQ.answered) return;
+      activeQ.buzzedIdx = null;
+      renderQBanner();
+      renderQPlayers();
+      BuzzerNet.broadcast();
+    }
+
+    function renderQPlayers() {
+      if (!activeQ) return;
+      const val = activeQ.value;
+      const pen = state.penaltyEnabled ? Math.round(val / 2) : 0;
+      document.getElementById('q-players-panel').innerHTML = state.players.map((p, i) => {
+        const wrong = activeQ.wrongSet.has(i);
+        const win = activeQ.winnerIdx === i;
+        const buzz = activeQ.buzzedIdx === i && !activeQ.answered;
+        const dis = activeQ.answered || wrong ? 'disabled' : '';
+        return `
+          <div class="q-player-row ${win ? 'winner' : ''} ${buzz ? 'buzzed' : ''} ${wrong ? 'wrong' : ''}">
+            <div class="q-player-head">${p.avatar} ${escapeHtml(p.name)} ${buzz ? '🔔' : ''}</div>
+            <div class="q-player-btns">
+              <button class="btn-emerald" ${dis} onclick="scoreQPlayer(${i}, true)">✓ +${val}</button>
+              <button class="btn-danger" ${dis} onclick="scoreQPlayer(${i}, false)">✕ ${pen > 0 ? '−' + pen : '0'}</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function scoreQPlayer(idx, ok) {
+      if (!activeQ || activeQ.answered) return;
+      if (ok) {
+        state.players[idx].score += activeQ.value;
+        activeQ.answered = true;
+        activeQ.winnerIdx = idx;
+        activeQ.buzzedIdx = null;
+        SoundFX.correct();
+        revealQuestionAnswer(false);
+      } else {
+        if (state.penaltyEnabled) state.players[idx].score -= Math.round(activeQ.value / 2);
+        activeQ.wrongSet.add(idx);
+        if (activeQ.buzzedIdx === idx) activeQ.buzzedIdx = null;
+        SoundFX.wrong();
+      }
+      renderQBanner();
+      renderQPlayers();
+      renderScoreboard();
+      saveState();
+      BuzzerNet.broadcast();
+    }
+
+    function revealQuestionAnswer(playSound = true) {
+      document.getElementById('q-answer-box').classList.add('visible');
+      document.getElementById('btn-reveal-answer').style.display = 'none';
+      if (playSound) SoundFX.reveal();
+    }
+
+    function closeQuestionModal() {
+      document.getElementById('modal-question').classList.remove('open');
+      activeQ = null;
+      BuzzerNet.broadcast();
+    }
+
+    /* ========================================================================
+       9. FINAL ROUND & WINNER PODIUM
+       ======================================================================== */
+    function goToFinal() {
+      const f = getRound().final;
+      state.finalSecretBets = {};
+      state.finalAnswers = {};
+      state.finalSecretsRevealed = false;
+      state.finalResults = {};
+
+      document.getElementById('final-theme-badge').textContent = f.theme || 'Финал';
+      document.getElementById('final-theme-title').textContent = `«${f.q.slice(0, 40)}...» — Вопрос раунда`;
+      document.getElementById('final-step-bets').style.display = 'flex';
+      document.getElementById('final-step-question').style.display = 'none';
+      renderFinalBets();
+      SoundFX.special();
+      showScreen('final');
+    }
+
+    function backToBoard() {
+      showScreen('board');
+      renderBoard();
+    }
+
+    function renderFinalBets() {
+      document.getElementById('final-bets-grid').innerHTML = state.players.map((p, i) => {
+        const max = p.score > 0 ? p.score : 500;
+        const secret = !!state.finalSecretBets[i];
+        const def = state.finalBets[i] !== undefined ? state.finalBets[i] : Math.min(200, max);
+        return `
+          <div class="final-player-card">
+            <div style="display:flex;justify-content:space-between;font-weight:800;">
+              <span>${p.avatar} ${escapeHtml(p.name)}</span>
+              <span style="color:var(--gold-bright);">до ${max}</span>
+            </div>
+            ${secret
+              ? `<div class="badge badge-emerald">✓ Ставка принята 🔒</div>`
+              : `<input type="number" id="bet-inp-${i}" min="0" max="${max}" step="50" value="${def}">`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    function showFinalQuestion() {
+      state.players.forEach((p, i) => {
+        if (state.finalSecretBets[i]) return;
+        const max = p.score > 0 ? p.score : 500;
+        const el = document.getElementById(`bet-inp-${i}`);
+        let v = parseInt(el?.value || '0', 10);
+        if (isNaN(v) || v < 0) v = 0;
+        if (v > max) v = max;
+        state.finalBets[i] = v;
+      });
+
+      const hasSecrets = Object.keys(state.finalSecretBets).length > 0 || BuzzerNet.getConnectedIndices().length > 0;
+      state.finalSecretsRevealed = !hasSecrets;
+
+      const rd = getRound();
+      document.getElementById('final-step-bets').style.display = 'none';
+      document.getElementById('final-step-question').style.display = 'flex';
+      document.getElementById('final-q-text').textContent = rd.final.q;
+      document.getElementById('final-answer-box').textContent = `Ответ: ${rd.final.a}`;
+      document.getElementById('final-answer-box').classList.remove('visible');
+      document.getElementById('btn-final-reveal-answer').style.display = 'inline-flex';
+      document.getElementById('btn-final-reveal-secrets').style.display = hasSecrets ? 'inline-flex' : 'none';
+
+      loadQuestionVisual(
+        `r${rd.id}_final`, rd.final, 4,
+        document.getElementById('final-visual'),
+        document.getElementById('btn-gen-final'),
+        document.getElementById('btn-regen-final'),
+        document.getElementById('btn-2d-final'),
+        document.getElementById('final-visual-status')
+      );
+      renderFinalScoring();
+      SoundFX.open();
+      BuzzerNet.broadcast();
+    }
+
+    function revealFinalSecrets() {
+      state.finalSecretsRevealed = true;
+      document.getElementById('btn-final-reveal-secrets').style.display = 'none';
+      SoundFX.reveal();
+      renderFinalScoring();
+      BuzzerNet.broadcast();
+    }
+
+    function revealFinalAnswer() {
+      document.getElementById('final-answer-box').classList.add('visible');
+      document.getElementById('btn-final-reveal-answer').style.display = 'none';
+      SoundFX.reveal();
+    }
+
+    function renderFinalScoring() {
+      const rev = !!state.finalSecretsRevealed;
+      document.getElementById('final-scoring-grid').innerHTML = state.players.map((p, i) => {
+        const bet = state.finalBets[i] || 0;
+        const secBet = !!state.finalSecretBets[i];
+        const ans = state.finalAnswers[i];
+        const r = state.finalResults[i];
+        return `
+          <div class="final-player-card">
+            <div style="display:flex;justify-content:space-between;font-weight:800;font-size:0.92rem;">
+              <span>${p.avatar} ${escapeHtml(p.name)}</span>
+              <span style="color:var(--gold-bright);">${secBet && !rev ? '🔒' : 'Ставка: ' + bet}</span>
+            </div>
+            ${ans !== undefined
+              ? (rev
+                  ? `<div style="background:#0a1529;padding:6px 8px;border-radius:8px;font-size:0.88rem;border:1px solid var(--gold-dim);">💬 ${escapeHtml(ans)}</div>`
+                  : `<div class="badge badge-emerald">✉️ Ответ принят 🔒</div>`)
+              : ''}
+            <div class="final-result-btns">
+              <button class="${r === true ? 'yes' : ''}" onclick="setFinalRes(${i}, true)">✓ Верно</button>
+              <button class="${r === false ? 'no' : ''}" onclick="setFinalRes(${i}, false)">✕ Неверно</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setFinalRes(idx, ok) {
+      const bet = state.finalBets[idx] || 0;
+      const prev = state.finalResults[idx];
+      if (prev === true) state.players[idx].score -= bet;
+      if (prev === false) state.players[idx].score += bet;
+      if (prev === ok) {
+        delete state.finalResults[idx];
+      } else {
+        state.finalResults[idx] = ok;
+        state.players[idx].score += ok ? bet : -bet;
+      }
+      renderFinalScoring();
+      saveState();
+      BuzzerNet.broadcast();
+    }
+
+    function finishGameToWinner() {
+      const rd = getRound();
+      if (!state.completedRounds.includes(rd.id)) state.completedRounds.push(rd.id);
+      saveState();
+
+      const sorted = [...state.players].sort((a, b) => b.score - a.score);
+      const top3 = sorted.slice(0, 3);
+      const medals = ['🥇', '🥈', '🥉'];
+      document.getElementById('podium-box').innerHTML = top3.map((p, idx) => `
+        <div class="podium-step rank-${idx + 1}">
+          <div style="font-size:2rem;">${medals[idx]}</div>
+          <div style="font-size:2.4rem;">${p.avatar}</div>
+          <div style="font-weight:900;font-size:1.1rem;">${escapeHtml(p.name)}</div>
+          <div style="font-weight:900;font-size:1.4rem;color:var(--gold-bright);">${p.score}</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);">${TITLES_BY_RANK[idx] || ''}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('leaderboard-box').innerHTML = sorted.map((p, idx) => `
+        <div class="lb-row">
+          <div style="display:flex;align-items:center;gap:10px;font-weight:800;">
+            <span style="color:var(--gold-bright);width:24px;">#${idx + 1}</span>
+            <span style="font-size:1.4rem;">${p.avatar}</span>
+            <span>${escapeHtml(p.name)}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span style="font-size:0.82rem;color:var(--text-muted);">${TITLES_BY_RANK[idx] || TITLES_BY_RANK[TITLES_BY_RANK.length - 1]}</span>
+            <strong style="font-size:1.15rem;color:var(--gold-bright);">${p.score}</strong>
+          </div>
+        </div>
+      `).join('');
+
+      const nextBox = document.getElementById('next-round-box');
+      if (state.roundIdx < ROUNDS.length - 1) {
+        nextBox.style.display = 'flex';
+        document.getElementById('btn-next-round').textContent = `🎄 Перейти к: ${ROUNDS[state.roundIdx + 1].title}`;
+      } else {
+        nextBox.style.display = 'none';
+      }
+
+      SoundFX.fanfare();
+      showScreen('winner');
+      startConfetti();
+    }
+
+    function startNextRound() {
+      const keep = document.getElementById('chk-keep-scores')?.checked;
+      state.roundIdx = Math.min(state.roundIdx + 1, ROUNDS.length - 1);
+      if (!keep) state.players.forEach((p) => { p.score = 0; });
+      state.played = {};
+      state.finalBets = {};
+      state.finalSecretBets = {};
+      state.finalAnswers = {};
+      state.finalSecretsRevealed = false;
+      state.finalResults = {};
+      showScreen('board');
+      renderBoard();
+    }
+
+    /* ========================================================================
+       10. PEERJS WEBRTC PHONE BUZZER (DYNAMIC SAFE LOADING)
+       ======================================================================== */
+    function loadScriptOnce(src) {
+      return new Promise((resolve) => {
+        if (document.querySelector(`script[src="${src}"]`)) return resolve(true);
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        s.onload = () => resolve(true);
+        s.onerror = () => resolve(false);
+        document.head.appendChild(s);
+      });
+    }
+
+    const BuzzerNet = {
+      peer: null,
+      roomCode: '',
+      hostReady: false,
+      conns: new Map(),
+      isPhone: false,
+      clientConn: null,
+      clientSlot: null,
+      clientState: null,
+      sentBet: false,
+      sentAns: false,
+
+      genCode() {
+        const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < 4; i++) out += ch[Math.floor(Math.random() * ch.length)];
+        return out;
+      },
+      getConnectedIndices() {
+        const s = new Set();
+        for (const info of this.conns.values()) {
+          if (info.conn?.open && typeof info.slot === 'number') s.add(info.slot);
+        }
+        return Array.from(s);
+      },
+      updateBadges() {
+        const n = this.getConnectedIndices().length;
+        const a = document.getElementById('start-conn-count');
+        const b = document.getElementById('btn-board-phones');
+        if (a) a.textContent = String(n);
+        if (b) {
+          b.textContent = `📱 Кнопки (${n})`;
+          b.classList.toggle('active-state', n > 0);
+        }
+        if (state.screen === 'board') renderScoreboard();
+      },
+      async ensureLibs() {
+        await Promise.all([
+          loadScriptOnce('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'),
+          loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js')
+        ]);
+      },
+      async initHost() {
+        await this.ensureLibs();
+        const stEl = document.getElementById('lobby-status');
+        if (typeof Peer === 'undefined') {
+          if (stEl) stEl.textContent = '⚠️ Не удалось загрузить PeerJS (проверьте интернет).';
+          document.getElementById('lobby-qr-box').textContent = 'Офлайн режим';
+          return;
+        }
+        if (this.peer && !this.peer.destroyed) { this.renderLobby(); return; }
+        if (!this.roomCode) {
+          this.roomCode = this.genCode();
+          try { sessionStorage.setItem('svoyak_host_code', this.roomCode); } catch (e) {}
+        }
+        this.peer = new Peer(`svoyak-ny-${this.roomCode}`, { debug: 0 });
+        this.peer.on('open', () => {
+          this.hostReady = true;
+          this.renderLobby();
+          this.updateBadges();
+        });
+        this.peer.on('connection', (conn) => {
+          this.conns.set(conn.peer, { conn, slot: null });
+          conn.on('open', () => { this.sendTo(conn); this.updateBadges(); });
+          conn.on('data', (m) => this.onHostMsg(conn, m));
+          const drop = () => {
+            this.conns.delete(conn.peer);
+            this.updateBadges();
+            this.renderLobby();
+            this.broadcast();
+          };
+          conn.on('close', drop);
+          conn.on('error', drop);
+        });
+        this.peer.on('error', () => {
+          if (stEl) stEl.textContent = '⚠️ Ошибка связи комнаты. Попробуйте снова.';
+        });
+      },
+      onHostMsg(conn, msg) {
+        const entry = this.conns.get(conn.peer);
+        if (!entry || !msg || typeof msg !== 'object') return;
+        if (msg.type === 'join') {
+          const idx = Number(msg.slot);
+          if (idx >= 0 && idx < state.players.length) entry.slot = idx;
+          this.updateBadges(); this.renderLobby(); this.broadcast();
+        } else if (msg.type === 'leave') {
+          entry.slot = null;
+          this.updateBadges(); this.renderLobby(); this.broadcast();
+        } else if (msg.type === 'buzz') {
+          const idx = entry.slot;
+          if (typeof idx === 'number' && activeQ && !activeQ.answered && activeQ.buzzedIdx === null && !activeQ.wrongSet.has(idx)) {
+            activeQ.buzzedIdx = idx;
+            SoundFX.buzz();
+            renderQBanner(); renderQPlayers(); this.broadcast();
+          }
+        } else if (msg.type === 'final_bet') {
+          const idx = entry.slot;
+          if (typeof idx === 'number' && state.screen === 'final') {
+            const max = state.players[idx].score > 0 ? state.players[idx].score : 500;
+            state.finalBets[idx] = Math.min(max, Math.max(0, parseInt(msg.bet, 10) || 0));
+            state.finalSecretBets[idx] = true;
+            SoundFX.open();
+            renderFinalBets();
+            this.broadcast();
+          }
+        } else if (msg.type === 'final_answer') {
+          const idx = entry.slot;
+          if (typeof idx === 'number' && state.screen === 'final') {
+            state.finalAnswers[idx] = String(msg.answer || '').trim().slice(0, 180) || '(пусто)';
+            SoundFX.open();
+            renderFinalScoring();
+            this.broadcast();
+          }
+        }
+      },
+      payload() {
+        const rd = getRound();
+        let phase = state.screen;
+        if (activeQ) phase = 'question';
+        else if (state.screen === 'final') {
+          phase = document.getElementById('final-step-question')?.style.display !== 'none' ? 'final_q' : 'final_bet';
+        }
+        return {
+          type: 'state',
+          phase,
+          players: state.players.map((p) => ({ name: p.name, avatar: p.avatar, score: p.score })),
+          conn: this.getConnectedIndices(),
+          q: activeQ ? {
+            theme: rd.themes[activeQ.tIdx].title,
+            val: activeQ.value,
+            buzzed: activeQ.buzzedIdx,
+            buzzedName: typeof activeQ.buzzedIdx === 'number' ? state.players[activeQ.buzzedIdx]?.name : '',
+            wrong: Array.from(activeQ.wrongSet),
+            answered: activeQ.answered,
+            winner: activeQ.winnerIdx
+          } : null,
+          fin: state.screen === 'final' ? {
+            q: rd.final.q,
+            bets: Object.keys(state.finalSecretBets).map(Number),
+            answers: Object.keys(state.finalAnswers).map(Number),
+            revealed: !!state.finalSecretsRevealed
+          } : null
+        };
+      },
+      sendTo(conn) {
+        try { if (conn?.open) conn.send(this.payload()); } catch (e) {}
+      },
+      broadcast() {
+        if (this.isPhone || this.conns.size === 0) return;
+        const p = this.payload();
+        for (const info of this.conns.values()) {
+          try { if (info.conn?.open) info.conn.send(p); } catch (e) {}
+        }
+      },
+      joinUrl() {
+        const base = window.location.href.split('?')[0].split('#')[0];
+        return `${base}?room=${encodeURIComponent(this.roomCode)}`;
+      },
+      renderLobby() {
+        document.getElementById('lobby-room-code').textContent = this.roomCode || '----';
+        document.getElementById('lobby-file-warn').style.display = window.location.protocol === 'file:' ? 'block' : 'none';
+        const qr = document.getElementById('lobby-qr-box');
+        if (this.hostReady && this.roomCode && qr && qr.dataset.url !== this.joinUrl()) {
+          qr.innerHTML = '';
+          qr.dataset.url = this.joinUrl();
+          if (typeof QRCode !== 'undefined') {
+            new QRCode(qr, { text: this.joinUrl(), width: 186, height: 186, colorDark: '#0b132b', colorLight: '#ffffff' });
+          } else {
+            qr.textContent = `Код: ${this.roomCode}`;
+          }
+        }
+        const set = new Set(this.getConnectedIndices());
+        if (this.hostReady) {
+          document.getElementById('lobby-status').textContent = `🟢 Комната открыта • Подключено: ${set.size} из ${state.players.length}`;
+        }
+        document.getElementById('lobby-players-list').innerHTML = state.players.map((p, i) => `
+          <span class="badge ${set.has(i) ? 'badge-emerald' : ''}">${p.avatar} ${escapeHtml(p.name)} ${set.has(i) ? '🟢' : '⚪'}</span>
+        `).join('');
+      },
+      async startClient(code) {
+        this.isPhone = true;
+        this.roomCode = String(code || '').trim().toUpperCase();
+        showScreen('phone');
+        document.getElementById('phone-status').textContent = `Комната: ${this.roomCode}`;
+        if (!this.roomCode) {
+          this.renderClientJoinForm();
+          return;
+        }
+        document.getElementById('phone-main').innerHTML = `<div class="spinner"></div><div style="color:var(--text-muted);font-weight:700;">Подключаемся к комнате ${escapeHtml(this.roomCode)}...</div>`;
+        await this.ensureLibs();
+        if (typeof Peer === 'undefined') {
+          document.getElementById('phone-main').innerHTML = `<div class="card">Не удалось загрузить PeerJS. Проверьте интернет.</div>`;
+          return;
+        }
+        try { if (this.peer) this.peer.destroy(); } catch (e) {}
+        this.peer = new Peer({ debug: 0 });
+        this.peer.on('open', () => {
+          const conn = this.peer.connect(`svoyak-ny-${this.roomCode}`, { reliable: true });
+          this.clientConn = conn;
+          conn.on('open', () => {
+            document.getElementById('phone-status').textContent = `🟢 Подключено • ${this.roomCode}`;
+            if (typeof this.clientSlot === 'number') conn.send({ type: 'join', slot: this.clientSlot });
+          });
+          conn.on('data', (m) => {
+            if (m?.type === 'state') {
+              this.clientState = m;
+              if (m.phase !== 'final_bet') this.sentBet = false;
+              if (m.phase !== 'final_q') this.sentAns = false;
+              if (m.phase === 'question' && m.q?.buzzed === this.clientSlot && navigator.vibrate) navigator.vibrate([100, 40, 100]);
+              this.renderClient();
+            }
+          });
+          conn.on('close', () => {
+            document.getElementById('phone-status').textContent = '🟠 Связь прервана';
+          });
+        });
+        this.peer.on('error', () => {
+          document.getElementById('phone-main').innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:10px;align-items:center;">
+            <div>Комната <strong>${escapeHtml(this.roomCode)}</strong> не найдена.</div>
+            <button class="btn btn-gold" onclick="BuzzerNet.renderClientJoinForm()">Ввести другой код</button>
+          </div>`;
+        });
+      },
+      renderClientJoinForm() {
+        document.getElementById('phone-main').innerHTML = `
+          <div class="card" style="width:100%;display:flex;flex-direction:column;gap:12px;align-items:center;">
+            <div style="font-size:1.2rem;font-weight:800;color:var(--gold-bright);">Введите код комнаты с ТВ</div>
+            <input type="text" id="phone-code-inp" maxlength="6" placeholder="ABCD" style="text-align:center;font-size:1.5rem;font-weight:900;letter-spacing:0.2em;text-transform:uppercase;width:190px;">
+            <button class="btn btn-gold" onclick="BuzzerNet.startClient(document.getElementById('phone-code-inp').value)">Подключиться →</button>
+          </div>
+        `;
+      },
+      renderClient() {
+        const st = this.clientState;
+        const main = document.getElementById('phone-main');
+        if (!st) return;
+        const me = typeof this.clientSlot === 'number' ? st.players[this.clientSlot] : null;
+        document.getElementById('phone-avatar').textContent = me ? me.avatar : '📱';
+        document.getElementById('phone-name').textContent = me ? me.name : 'Выберите себя';
+        document.getElementById('phone-score').textContent = me ? String(me.score) : '—';
+        document.getElementById('phone-btn-change').style.display = me ? 'inline-flex' : 'none';
+
+        if (!me) {
+          const taken = new Set(st.conn || []);
+          main.innerHTML = `<div style="font-weight:800;color:var(--gold-bright);font-size:1.15rem;">Кто вы в игре?</div>
+            <div class="phone-pick-grid">${st.players.map((p, i) => `
+              <button class="phone-pick-btn ${taken.has(i) ? 'taken' : ''}" onclick="BuzzerNet.pickSlot(${i})">
+                <span style="font-size:2rem;">${p.avatar}</span>
+                <span>${escapeHtml(p.name)}</span>
+              </button>`).join('')}
+            </div>`;
+          return;
+        }
+        if (st.phase === 'question' && st.q) {
+          const q = st.q;
+          const wrong = q.wrong.includes(this.clientSlot);
+          const buzzMe = q.buzzed === this.clientSlot;
+          const other = q.buzzed !== null && !buzzMe;
+          let cls = 'ready', lbl = 'ЖМИ!', sub = `${q.theme} • ${q.val}`, dis = false;
+          if (q.answered) { cls = q.winner === this.clientSlot ? 'won' : ''; lbl = q.winner === this.clientSlot ? 'ВЕРНО!' : 'РЕШЕНО'; sub = 'Ждём следующий вопрос'; dis = true; }
+          else if (wrong) { cls = 'wrong-out'; lbl = 'МИМО'; sub = 'Вы уже отвечали'; dis = true; }
+          else if (buzzMe) { cls = 'won'; lbl = 'ТВОЙ ХОД!'; sub = 'Отвечай вслух!'; dis = true; }
+          else if (other) { cls = ''; lbl = 'СТОП'; sub = `Первым нажал: ${q.buzzedName}`; dis = true; }
+          main.innerHTML = `<div style="font-weight:800;color:var(--gold-bright);">${escapeHtml(sub)}</div>
+            <button class="buzzer-btn ${cls}" ${dis ? 'disabled' : ''} onpointerdown="BuzzerNet.buzz()">${lbl}</button>`;
+          return;
+        }
+        if (st.phase === 'final_bet' && st.fin) {
+          const max = me.score > 0 ? me.score : 500;
+          if (this.sentBet || st.fin.bets.includes(this.clientSlot)) {
+            main.innerHTML = `<div class="card" style="width:100%;"><div style="font-size:2.4rem;">🔒</div><div style="font-weight:800;color:#6ee7b7;margin-top:6px;">Тайная ставка отправлена!</div></div>`;
+          } else {
+            main.innerHTML = `<div class="card" style="width:100%;display:flex;flex-direction:column;gap:10px;">
+              <div style="font-weight:800;color:var(--gold-bright);">Тайная ставка (0–${max})</div>
+              <input type="number" id="ph-bet" min="0" max="${max}" step="50" value="${Math.min(200, max)}" style="text-align:center;font-size:1.4rem;">
+              <button class="btn btn-gold" onclick="BuzzerNet.sendBet()">🔒 Отправить тайно</button>
+            </div>`;
+          }
+          return;
+        }
+        if (st.phase === 'final_q' && st.fin) {
+          if (this.sentAns || st.fin.answers.includes(this.clientSlot) || st.fin.revealed) {
+            main.innerHTML = `<div class="card" style="width:100%;"><div style="font-size:2.4rem;">✉️</div><div style="font-weight:800;color:#6ee7b7;margin-top:6px;">Ответ отправлен!</div></div>`;
+          } else {
+            main.innerHTML = `<div class="card" style="width:100%;display:flex;flex-direction:column;gap:10px;text-align:left;">
+              <div style="font-weight:700;font-size:0.95rem;">${escapeHtml(st.fin.q)}</div>
+              <textarea id="ph-ans" rows="3" placeholder="Ваш тайный ответ..."></textarea>
+              <button class="btn btn-emerald" onclick="BuzzerNet.sendAns()">📨 Отправить ответ</button>
+            </div>`;
+          }
+          return;
+        }
+        main.innerHTML = `<div style="font-size:3rem;">🎄</div><div style="color:var(--text-muted);font-weight:700;">Ждём выбор вопроса на телевизоре...</div><button class="buzzer-btn" disabled>ЖДЁМ</button>`;
+      },
+      pickSlot(i) {
+        this.clientSlot = i;
+        try { this.clientConn?.send({ type: 'join', slot: i }); } catch (e) {}
+        this.renderClient();
+      },
+      buzz() {
+        try { this.clientConn?.send({ type: 'buzz', ts: Date.now() }); } catch (e) {}
+        if (navigator.vibrate) navigator.vibrate(50);
+      },
+      sendBet() {
+        const v = parseInt(document.getElementById('ph-bet')?.value || '0', 10);
+        this.sentBet = true;
+        try { this.clientConn?.send({ type: 'final_bet', bet: v }); } catch (e) {}
+        this.renderClient();
+      },
+      sendAns() {
+        const a = (document.getElementById('ph-ans')?.value || '').trim();
+        if (!a) return;
+        this.sentAns = true;
+        try { this.clientConn?.send({ type: 'final_answer', answer: a }); } catch (e) {}
+        this.renderClient();
+      }
+    };
+
+    function openPhoneLobby() {
+      document.getElementById('modal-phone-lobby').classList.add('open');
+      BuzzerNet.initHost();
+    }
+    function closePhoneLobby() {
+      document.getElementById('modal-phone-lobby').classList.remove('open');
+    }
+    function copyRoomLink() {
+      const url = BuzzerNet.joinUrl();
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) {}
+      const btn = document.getElementById('btn-copy-link');
+      btn.textContent = '✓ Скопировано!';
+      setTimeout(() => { btn.textContent = '📋 Копировать ссылку'; }, 1600);
+    }
+    function testBuzzerSound() { SoundFX.buzz(); }
+    function enterPlayerMode() { BuzzerNet.startClient(''); }
+    function phoneChangeSlot() {
+      try { BuzzerNet.clientConn?.send({ type: 'leave' }); } catch (e) {}
+      BuzzerNet.clientSlot = null;
+      BuzzerNet.renderClient();
+    }
+    function exitPlayerMode() {
+      BuzzerNet.isPhone = false;
+      try { BuzzerNet.peer?.destroy(); } catch (e) {}
+      BuzzerNet.peer = null;
+      showScreen('start');
+      renderStartUI();
+    }
+
+    /* ========================================================================
+       11. UTILITIES: RULES, ZOOM, RESET, SNOW, CONFETTI, FULLSCREEN, KEYS
+       ======================================================================== */
+    function openRulesModal() { document.getElementById('modal-rules').classList.add('open'); }
+    function closeRulesModal() { document.getElementById('modal-rules').classList.remove('open'); }
+    function openConfirmReset() { document.getElementById('modal-confirm-reset').classList.add('open'); }
+    function closeConfirmReset() { document.getElementById('modal-confirm-reset').classList.remove('open'); }
+    function confirmResetToMenu() {
+      closeConfirmReset();
+      state.played = {};
+      state.players.forEach((p) => { p.score = 0; });
+      saveState();
+      showScreen('start');
+      renderStartUI();
+    }
+
+    function zoomFromElement(el) {
+      const box = document.getElementById('zoom-content');
+      box.innerHTML = el.innerHTML;
+      document.getElementById('modal-zoom').classList.add('open');
+    }
+    function closeZoom() {
+      document.getElementById('modal-zoom').classList.remove('open');
+    }
+
+    function toggleSnow() {
+      state.snowOn = !state.snowOn;
+      document.getElementById('snow-canvas').style.display = state.snowOn ? 'block' : 'none';
+      document.getElementById('btn-snow')?.classList.toggle('active-state', state.snowOn);
+      saveState();
+    }
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      const b = document.getElementById('btn-sound');
+      if (b) {
+        b.textContent = state.soundOn ? '🔊 Звук' : '🔇 Без звука';
+        b.classList.toggle('active-state', state.soundOn);
+      }
+      saveState();
+    }
+    function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      } catch (e) {}
+    }
+
+    // Gentle snow canvas
+    (function initSnow() {
+      const c = document.getElementById('snow-canvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      let W = 0, H = 0, flakes = [];
+      function resize() {
+        W = c.width = window.innerWidth;
+        H = c.height = window.innerHeight;
+        flakes = Array.from({ length: 48 }, () => ({
+          x: Math.random() * W, y: Math.random() * H,
+          r: 1.2 + Math.random() * 2.4, vy: 0.4 + Math.random() * 0.9, vx: -0.3 + Math.random() * 0.6
+        }));
+      }
+      resize();
+      window.addEventListener('resize', resize);
+      (function loop() {
+        if (state.snowOn) {
+          ctx.clearRect(0, 0, W, H);
+          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          ctx.beginPath();
+          for (const f of flakes) {
+            ctx.moveTo(f.x, f.y);
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            f.y += f.vy; f.x += f.vx;
+            if (f.y > H) { f.y = -4; f.x = Math.random() * W; }
+            if (f.x > W) f.x = 0;
+            if (f.x < 0) f.x = W;
+          }
+          ctx.fill();
+        }
+        requestAnimationFrame(loop);
+      })();
+    })();
+
+    // Confetti for winner screen
+    let confRAF = null;
+    function startConfetti() {
+      const c = document.getElementById('confetti-canvas');
+      c.style.display = 'block';
+      const ctx = c.getContext('2d');
+      const W = c.width = window.innerWidth, H = c.height = window.innerHeight;
+      const cols = ['#f5c542', '#10b981', '#e11d48', '#38bdf8', '#fef08a'];
+      const pcs = Array.from({ length: 90 }, () => ({
+        x: Math.random() * W, y: Math.random() * -H, s: 6 + Math.random() * 6,
+        vy: 2 + Math.random() * 3, vx: -1.5 + Math.random() * 3, col: cols[Math.floor(Math.random() * cols.length)]
+      }));
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        for (const p of pcs) {
+          ctx.fillStyle = p.col;
+          ctx.fillRect(p.x, p.y, p.s, p.s * 0.6);
+          p.y += p.vy; p.x += p.vx;
+          if (p.y > H) { p.y = -10; p.x = Math.random() * W; }
+        }
+        confRAF = requestAnimationFrame(draw);
+      }
+      draw();
+    }
+    function stopConfetti() {
+      if (confRAF) { cancelAnimationFrame(confRAF); confRAF = null; }
+      const c = document.getElementById('confetti-canvas');
+      if (c) c.style.display = 'none';
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      if (e.code === 'Space' && document.getElementById('modal-question').classList.contains('open')) {
+        e.preventDefault();
+        revealQuestionAnswer();
+      } else if (e.code === 'Escape') {
+        if (document.getElementById('modal-zoom').classList.contains('open')) closeZoom();
+        else if (document.getElementById('modal-phone-lobby').classList.contains('open')) closePhoneLobby();
+        else if (document.getElementById('modal-api-key').classList.contains('open')) closeApiModal();
+        else if (document.getElementById('modal-rules').classList.contains('open')) closeRulesModal();
+        else if (document.getElementById('modal-confirm-reset').classList.contains('open')) closeConfirmReset();
+        else if (document.getElementById('modal-question').classList.contains('open')) closeQuestionModal();
+      }
+    });
+
+    // Boot
+    (function init() {
+      const params = new URLSearchParams(window.location.search);
+      const room = params.get('room');
+      if (room) {
+        BuzzerNet.startClient(room);
+        return;
+      }
+      if (!loadState()) {
+        state.players = createDefaultPlayers(state.mode, state.count);
+      }
+      document.getElementById('snow-canvas').style.display = state.snowOn ? 'block' : 'none';
+      document.getElementById('btn-snow')?.classList.toggle('active-state', state.snowOn);
+      const sb = document.getElementById('btn-sound');
+      if (sb) {
+        sb.textContent = state.soundOn ? '🔊 Звук' : '🔇 Без звука';
+        sb.classList.toggle('active-state', state.soundOn);
+      }
+      showScreen('start');
+      renderStartUI();
+    })();
+  </script>
+</body>
+</html>
